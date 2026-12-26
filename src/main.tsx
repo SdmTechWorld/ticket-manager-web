@@ -1,3 +1,4 @@
+import { ThemePicker } from '@/components/theme-picker'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Button } from '@/components/ui/button'
@@ -35,7 +36,7 @@ function App() {
           <span className="truncate" title={env.appName}>
             {env.appName}
           </span>
-          <span className="tag">Frontend</span>
+          <ThemePicker />
         </div>
       </header>
       <main>

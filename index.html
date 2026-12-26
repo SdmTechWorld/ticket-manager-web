@@ -3,6 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // Appliquer le thème avant le chargement de React et des styles.
+      let preference
+      try {
+        preference = localStorage.getItem('ticket-manager.theme')
+      } catch {
+        // Le stockage peut être désactivé.
+      }
+      const root = document.documentElement
+      const explicit = preference === 'dark' || preference === 'light'
+      root.dataset.theme = explicit ? preference : 'system'
+      root.classList.toggle(
+        'dark',
+        explicit ? preference === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches,
+      )
+    </script>
     <title>Plan de développement · Ticket Manager</title>
   </head>
   <body>

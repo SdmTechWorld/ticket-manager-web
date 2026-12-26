@@ -72,3 +72,16 @@ aux graphiques et conservation des saisies après erreur réseau.
 jointes, alertes temps réel, SLA et SSO nécessitent des décisions API et
 de confidentialité. Prévoir ensuite traduction, export et usage hors ligne
 avec une politique de purge des données privées.
+
+## Choix du thème
+
+Le sélecteur de l’en-tête propose Système, Clair et Sombre. Par défaut,
+Système suit la préférence du navigateur, y compris ses changements en
+cours de session. Clair et Sombre enregistrent uniquement `light` ou `dark`
+dans `localStorage` sous la clé `ticket-manager.theme` pour cette origine.
+Revenir à Système supprime la clé. Si le stockage est bloqué, le choix
+reste valable sur la page en cours.
+
+Le document applique la classe `dark` avant le premier rendu. Le thème
+sombre redéfinit les variables sémantiques et conserve le bandeau inversé.
+Utiliser `solid-foreground` sur les fonds success-ink et destructive.
