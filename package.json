@@ -15,7 +15,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:config": "node --test tests/config.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.5",

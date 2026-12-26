@@ -7,7 +7,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P1-01 Initialiser React 19, TypeScript et Vite avec une première page
 - [x] P1-02 Configurer ESLint, Prettier et les contrôles TypeScript stricts
 - [x] P1-03 Installer Tailwind CSS et shadcn/ui
-- [ ] P1-04 Configurer les alias, les variables publiques et les scripts
+- [x] P1-04 Configurer les alias, les variables publiques et les scripts
 - [ ] P1-05 Installer Vitest, Testing Library et MSW
 
 ## 2. [Système de design](specs/02-design-system.md)
