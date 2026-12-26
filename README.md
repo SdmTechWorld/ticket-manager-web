@@ -64,7 +64,7 @@ Exécuter `npm run verify` avant chaque commit. Le premier échec arrête la cha
 - `npm run lint` contrôle JavaScript, TypeScript et les hooks React. Les avertissements bloquent la vérification.
 - `npm run format:check` vérifie le format sans écrire. `npm run format` applique Prettier.
 - `npm run typecheck` exécute TypeScript strict sans produire de fichiers.
-- `npm test` contrôle le plan, les critères, les liens et la configuration des outils.
+- `npm test` lance les tests Node puis les tests Vitest en une seule passe.
 
 - `npm run build` vérifie les types puis produit dist/.
 - `npm run preview` sert le dernier build localement.
@@ -72,6 +72,24 @@ Exécuter `npm run verify` avant chaque commit. Le premier échec arrête la cha
 Les outils de lint et de formatage ignorent dist/, coverage/ et src/api/generated/.
 Prettier laisse npm gérer package-lock.json. Le compilateur utilise TypeScript 6.0
 pour respecter la plage de compatibilité de typescript-eslint 8.77.
+
+## Tests frontend
+
+- `npm run test:node` vérifie le plan, les liens, la configuration et le build dans `tests/*.test.mjs`.
+- `npm run test:ui` lance Vitest avec jsdom pour les fichiers `.test.ts(x)` et `.spec.ts(x)` sous `src/`.
+- `npm run test:ui -- button` cible les tests du bouton.
+- `npm run test:watch` relance les tests Vitest pendant le développement.
+
+Importer les fonctions de test depuis Vitest. Pour les composants, privilégier
+les rôles accessibles et les interactions de [Testing Library](src/components/ui/button.test.tsx).
+Les assertions jest-dom sont disponibles dès le démarrage de chaque suite.
+
+Déclarer les réponses HTTP dans chaque test avec `server.use` comme dans
+[les exemples MSW](src/test/server.test.ts). Le serveur de test fonctionne
+sans backend. Un appel non simulé échoue même si le composant intercepte
+l’erreur. Attendre la fin des appels asynchrones avant de terminer le test.
+Le [fichier de préparation](src/test/setup.ts) nettoie le DOM et réinitialise
+les simulations entre les tests. Utiliser uniquement des données fictives.
 
 ## Documentation
 
