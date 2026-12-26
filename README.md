@@ -21,9 +21,19 @@ personnel en lecture seule, définir npm_config_cache dans un dossier accessible
 
 ## Vérification
 
-- `npm test` contrôle le plan, les critères et les liens locaux.
+Exécuter `npm run verify` avant chaque commit. Le premier échec arrête la chaîne.
+
+- `npm run lint` contrôle JavaScript, TypeScript et les hooks React. Les avertissements bloquent la vérification.
+- `npm run format:check` vérifie le format sans écrire. `npm run format` applique Prettier.
+- `npm run typecheck` exécute TypeScript strict sans produire de fichiers.
+- `npm test` contrôle le plan, les critères, les liens et la configuration des outils.
+
 - `npm run build` vérifie les types puis produit dist/.
 - `npm run preview` sert le dernier build localement.
+
+Les outils de lint et de formatage ignorent dist/, coverage/ et src/api/generated/.
+Prettier laisse npm gérer package-lock.json. Le compilateur utilise TypeScript 6.0
+pour respecter la plage de compatibilité de typescript-eslint 8.77.
 
 ## Documentation
 

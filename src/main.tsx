@@ -4,43 +4,82 @@ import plan from '../docs/TASKS.md?raw'
 import { parseRoadmap } from './roadmap'
 import './style.css'
 
-const files = import.meta.glob<string>('../docs/specs/*.md', { query: '?raw', import: 'default', eager: true })
-const phases = parseRoadmap(plan, Object.fromEntries(
-  Object.entries(files).map(([path, text]) => [path.replace('../docs/', ''), text])
-))
-const tasks = phases.flatMap(phase => phase.tasks)
-const completed = tasks.filter(task => task.done).length
+const files = import.meta.glob<string>('../docs/specs/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
+const phases = parseRoadmap(
+  plan,
+  Object.fromEntries(
+    Object.entries(files).map(([path, text]) => [path.replace('../docs/', ''), text]),
+  ),
+)
+const tasks = phases.flatMap((phase) => phase.tasks)
+const completed = tasks.filter((task) => task.done).length
 
 function App() {
   const [index, select] = useState(0)
   const phase = phases[index]
-  return <>
-    <header><div><span className="logo" aria-hidden="true">✓</span>Ticket Manager
-      <span className="tag">Frontend</span></div></header>
-    <main>
-      <h1>Plan de développement</h1>
-      <p>{phases.length} phases · {tasks.length} tâches · {completed} sur {tasks.length} terminées</p>
-      <div className="layout">
-        <nav aria-label="Phases">{phases.map((item, i) =>
-          <button key={item.number} aria-pressed={index === i} onClick={() => select(i)}>
-            <small>{item.number}</small>{item.title}
-          </button>)}</nav>
-        <section key={index} aria-label={phase.title}>
-          <div className="banner">
-            <small>PHASE {phase.number} / {phases.length}</small>
-            <h2>{phase.title}</h2><p>{phase.goal}</p>
-          </div>
-          {phase.tasks.map(task => <details key={task.id}>
-            <summary>
-              <span className={task.done ? 'done' : 'pending'} aria-label={task.done ? 'Terminée' : 'À faire'} role="img">{task.done && '✓'}</span>
-              <span><small>{task.id}</small>{task.name}</span><span aria-hidden="true" className="plus">+</span>
-            </summary>
-            <p>{task.criterion}</p>
-          </details>)}
-        </section>
-      </div>
-    </main>
-  </>
+  return (
+    <>
+      <header>
+        <div>
+          <span className="logo" aria-hidden="true">
+            ✓
+          </span>
+          Ticket Manager
+          <span className="tag">Frontend</span>
+        </div>
+      </header>
+      <main>
+        <h1>Plan de développement</h1>
+        <p>
+          {phases.length} phases · {tasks.length} tâches · {completed} sur {tasks.length} terminées
+        </p>
+        <div className="layout">
+          <nav aria-label="Phases">
+            {phases.map((item, i) => (
+              <button key={item.number} aria-pressed={index === i} onClick={() => select(i)}>
+                <small>{item.number}</small>
+                {item.title}
+              </button>
+            ))}
+          </nav>
+          <section key={index} aria-label={phase.title}>
+            <div className="banner">
+              <small>
+                PHASE {phase.number} / {phases.length}
+              </small>
+              <h2>{phase.title}</h2>
+              <p>{phase.goal}</p>
+            </div>
+            {phase.tasks.map((task) => (
+              <details key={task.id}>
+                <summary>
+                  <span
+                    className={task.done ? 'done' : 'pending'}
+                    aria-label={task.done ? 'Terminée' : 'À faire'}
+                    role="img"
+                  >
+                    {task.done && '✓'}
+                  </span>
+                  <span>
+                    <small>{task.id}</small>
+                    {task.name}
+                  </span>
+                  <span aria-hidden="true" className="plus">
+                    +
+                  </span>
+                </summary>
+                <p>{task.criterion}</p>
+              </details>
+            ))}
+          </section>
+        </div>
+      </main>
+    </>
+  )
 }
 
 createRoot(document.getElementById('root')!).render(<App />)

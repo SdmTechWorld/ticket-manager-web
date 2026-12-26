@@ -8,14 +8,14 @@ les parcours métier et garder le plan consultable dans le dépôt.
 
 ## Modules prévus
 
-| Répertoire | Responsabilité |
-|---|---|
-| src/app | Providers, React Router, gestion des erreurs de route |
-| src/components | Primitives shadcn/ui, layouts, éléments communs |
-| src/features | auth, profile, tickets, comments, dashboard et users |
-| src/api | Client Axios, erreurs communes, types générés OpenAPI |
-| src/styles | Tailwind, variables de thèmes et styles globaux |
-| src/test et e2e | MSW, helpers de test et scénarios Playwright |
+| Répertoire      | Responsabilité                                        |
+| --------------- | ----------------------------------------------------- |
+| src/app         | Providers, React Router, gestion des erreurs de route |
+| src/components  | Primitives shadcn/ui, layouts, éléments communs       |
+| src/features    | auth, profile, tickets, comments, dashboard et users  |
+| src/api         | Client Axios, erreurs communes, types générés OpenAPI |
+| src/styles      | Tailwind, variables de thèmes et styles globaux       |
+| src/test et e2e | MSW, helpers de test et scénarios Playwright          |
 
 Créer les dossiers au besoin. Une fonctionnalité possède pages, composants,
 schémas Zod, hooks et appels typés. Le code partagé ne dépend pas des pages.

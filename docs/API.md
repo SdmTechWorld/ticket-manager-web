@@ -7,24 +7,24 @@ Préfixe /api/v1. JSON camelCase, UUID et dates UTC ISO 8601. En profil local,
 exporter le contrat depuis http://localhost:8080/v3/api-docs pour P3-02.
 Le déploiement Compose désactive la documentation interactive.
 
-| Méthode | Chemin | Accès et réponse |
-|---|---|---|
-| POST | /auth/register | Public, CUSTOMER créé, 201 |
-| POST | /auth/login | Public, accessToken, tokenType, expiresIn |
-| GET | /auth/me | Profil courant |
-| GET | /tickets | Client limité à ses créations, personnel sans restriction |
-| POST | /tickets | Connecté, 201 avec Location |
-| GET | /tickets/{id} | Créateur ou personnel |
-| PUT | /tickets/{id} | Créateur client si OPEN ou personnel |
-| DELETE | /tickets/{id} | ADMIN, 204, supprime aussi les commentaires |
-| PATCH | /tickets/{id}/assign | Personnel, assignedTo UUID d’agent ou null |
-| PATCH | /tickets/{id}/status | Personnel, status |
-| PATCH | /tickets/{id}/priority | Personnel, priority |
-| GET | /tickets/{id}/comments | Créateur ou personnel |
-| POST | /tickets/{id}/comments | Créateur ou personnel, 201 |
-| GET | /dashboard/stats | Personnel |
-| GET | /users | ADMIN |
-| PATCH | /users/{id}/role | ADMIN, role |
+| Méthode | Chemin                 | Accès et réponse                                          |
+| ------- | ---------------------- | --------------------------------------------------------- |
+| POST    | /auth/register         | Public, CUSTOMER créé, 201                                |
+| POST    | /auth/login            | Public, accessToken, tokenType, expiresIn                 |
+| GET     | /auth/me               | Profil courant                                            |
+| GET     | /tickets               | Client limité à ses créations, personnel sans restriction |
+| POST    | /tickets               | Connecté, 201 avec Location                               |
+| GET     | /tickets/{id}          | Créateur ou personnel                                     |
+| PUT     | /tickets/{id}          | Créateur client si OPEN ou personnel                      |
+| DELETE  | /tickets/{id}          | ADMIN, 204, supprime aussi les commentaires               |
+| PATCH   | /tickets/{id}/assign   | Personnel, assignedTo UUID d’agent ou null                |
+| PATCH   | /tickets/{id}/status   | Personnel, status                                         |
+| PATCH   | /tickets/{id}/priority | Personnel, priority                                       |
+| GET     | /tickets/{id}/comments | Créateur ou personnel                                     |
+| POST    | /tickets/{id}/comments | Créateur ou personnel, 201                                |
+| GET     | /dashboard/stats       | Personnel                                                 |
+| GET     | /users                 | ADMIN                                                     |
+| PATCH   | /users/{id}/role       | ADMIN, role                                               |
 
 ## Session et erreurs
 
