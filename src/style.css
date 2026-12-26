@@ -1,46 +1,16 @@
 @import 'tailwindcss' source('./');
+@import './styles/tokens.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --primary: #4f46e5;
-  --primary-foreground: white;
-  --background: white;
-  --accent: #f0f2fb;
-  --accent-foreground: #17203a;
-  --secondary: #e8e6ff;
-  --secondary-foreground: #4232bd;
-  --destructive: #b91c1c;
-  --input: #c8cede;
-  --ring: #4338ca;
-}
-
-@theme inline {
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-background: var(--background);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-destructive: var(--destructive);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-}
-
-* {
-  box-sizing: border-box;
-}
 body {
   margin: 0;
-  background: #f7f8fc;
-  color: #17203a;
-  font:
-    16px/1.5 system-ui,
-    sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  font: var(--text-body)/var(--leading-body) var(--font-sans);
 }
 header {
-  background: white;
-  border-bottom: 1px solid #e3e6ef;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
 }
 header div,
 main {
@@ -50,10 +20,10 @@ main {
 header div {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 74px;
-  font-weight: 750;
-  font-size: 20px;
+  gap: --spacing(3);
+  height: 72px;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--text-brand);
   letter-spacing: -0.6px;
 }
 .logo,
@@ -62,28 +32,28 @@ header div {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 .logo {
-  background: #5145d8;
-  color: white;
+  background: var(--primary);
+  color: var(--primary-foreground);
   border-radius: 10px;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   transform: rotate(-6deg);
 }
 .tag {
   margin-left: auto;
-  background: #eeedfe;
-  color: #5145bf;
-  padding: 5px 12px;
-  font-size: 13px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  padding: --spacing(1) --spacing(3);
+  font-size: var(--text-caption);
   letter-spacing: 0;
   border-radius: 20px;
 }
 main {
-  padding: 44px 0 70px;
+  padding: --spacing(11) 0 --spacing(18);
 }
 h1,
 h2,
@@ -91,121 +61,123 @@ p {
   margin: 0;
 }
 h1 {
-  font-weight: 700;
-  font-size: clamp(28px, 4vw, 42px);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--text-page);
   letter-spacing: -0.045em;
-  line-height: 1.15;
+  line-height: var(--leading-heading);
 }
 p {
-  color: #59637a;
-  margin-top: 10px;
+  color: var(--muted-foreground);
+  margin-top: --spacing(2);
 }
 .layout {
   display: grid;
-  grid-template-columns: 285px 1fr;
-  gap: 36px;
+  grid-template-columns: 288px minmax(0, 1fr);
+  gap: --spacing(9);
   align-items: start;
-  margin-top: 34px;
+  margin-top: --spacing(8);
 }
 nav {
   display: grid;
-  gap: 3px;
+  gap: --spacing(1);
 }
 summary:hover {
-  background: #f0f2fb;
+  background: var(--accent);
 }
 small {
-  font: 600 12px monospace;
+  font: var(--font-weight-semibold) var(--text-label)/var(--leading-body) var(--font-mono);
   letter-spacing: 1px;
 }
 section {
-  border: 1px solid #e1e5ef;
-  border-radius: 19px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
   overflow: hidden;
-  background: white;
-  box-shadow: 0 8px 30px #19295208;
+  background: var(--card);
+  box-shadow: var(--elevation);
 }
 .banner {
-  padding: 28px 34px;
-  color: white;
+  --ring: var(--inverse-ring);
+  padding: --spacing(7) --spacing(8);
+  color: var(--inverse-foreground);
   background:
-    repeating-radial-gradient(circle at 105% 130%, transparent 0 22px, #ffffff12 23px 24px),
-    linear-gradient(110deg, #20204b, #5143bf);
+    repeating-radial-gradient(circle at 105% 130%, transparent 0 22px, rgb(0 0 0 / 8%) 23px 24px),
+    linear-gradient(110deg, var(--inverse), var(--inverse-end));
 }
 .banner small {
-  color: #d2d0ff;
+  color: var(--inverse-muted);
 }
 h2 {
-  font-weight: 700;
-  font-size: 30px;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--text-section);
   letter-spacing: -1px;
-  margin-top: 8px;
-  line-height: 1.2;
+  margin-top: --spacing(2);
+  line-height: var(--leading-heading);
 }
 .banner p {
-  color: #efeeff;
+  color: var(--inverse-muted);
   max-width: 52ch;
 }
 details {
-  border-top: 1px solid #e8ebf2;
+  border-top: 1px solid var(--border);
 }
 summary {
   display: grid;
-  grid-template-columns: 22px 1fr 18px;
-  gap: 16px;
+  grid-template-columns: 24px minmax(0, 1fr) 20px;
+  gap: --spacing(4);
   align-items: center;
   cursor: pointer;
-  padding: 19px 32px;
-  font-weight: 550;
+  padding: --spacing(5) --spacing(8);
+  font-weight: var(--font-weight-medium);
 }
 summary:focus-visible {
+  outline: 3px solid var(--ring);
   outline-offset: -4px;
 }
 summary small {
   display: block;
-  color: #626c86;
-  margin-bottom: 5px;
+  color: var(--muted-foreground);
+  margin-bottom: --spacing(1);
 }
 .done {
-  background: #127457;
-  color: white;
+  background: var(--success-ink);
+  color: var(--inverse-foreground);
 }
 .pending {
-  border: 2px solid #c8cede;
+  border: 2px solid var(--input);
 }
 .plus {
-  font-size: 22px;
-  color: #686e87;
+  font-size: var(--text-brand);
+  color: var(--muted-foreground);
   font-weight: 400;
 }
 details[open] .plus {
   transform: rotate(45deg);
 }
 details p {
-  margin: 0 32px 22px 70px;
+  margin: 0 --spacing(8) --spacing(6) --spacing(18);
   overflow-wrap: anywhere;
 }
 @media (max-width: 800px) {
   main {
-    padding-top: 28px;
+    padding-top: --spacing(7);
   }
   .layout {
     display: block;
-    margin-top: 20px;
+    margin-top: --spacing(5);
   }
   nav {
     display: flex;
     overflow: auto;
-    margin-bottom: 16px;
+    margin-bottom: --spacing(4);
   }
   .banner,
   summary {
-    padding: 19px;
+    padding: --spacing(5);
   }
   summary {
-    gap: 10px;
+    gap: --spacing(3);
   }
   details p {
-    margin: 0 20px 20px 51px;
+    margin: 0 --spacing(5) --spacing(5) --spacing(14);
   }
 }

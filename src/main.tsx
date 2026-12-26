@@ -49,7 +49,7 @@ function App() {
               <Button
                 type="button"
                 variant="ghost"
-                className="h-auto cursor-pointer justify-start gap-4 rounded-[10px] p-[13px] text-left text-[15px] font-[550] text-[#48526b] focus-visible:ring-inset aria-pressed:bg-secondary aria-pressed:text-secondary-foreground max-[801px]:gap-2"
+                className="h-auto cursor-pointer justify-start gap-4 rounded-[10px] p-3 text-left text-[length:var(--text-control)] font-medium text-muted-foreground focus-visible:ring-inset aria-pressed:bg-secondary aria-pressed:text-secondary-foreground max-[801px]:gap-2"
                 key={item.number}
                 aria-pressed={index === i}
                 onClick={() => select(i)}
