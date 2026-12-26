@@ -7,13 +7,13 @@ il rouvre le ticket avec la même conversation et la même affectation.
 
 ## Navigation
 
-| Destination | Public |
-|---|---|
-| /login et /register | Visiteurs |
-| /tickets, /tickets/new, /profile | Comptes connectés |
+| Destination                       | Public                        |
+| --------------------------------- | ----------------------------- |
+| /login et /register               | Visiteurs                     |
+| /tickets, /tickets/new, /profile  | Comptes connectés             |
 | /tickets/:id et /tickets/:id/edit | Selon propriété, état et rôle |
-| /dashboard | Agents et administrateurs |
-| /admin/users | Administrateurs |
+| /dashboard                        | Agents et administrateurs     |
+| /admin/users                      | Administrateurs               |
 
 Après connexion, ouvrir les tickets pour le client, le tableau de bord pour
 le personnel. Une route interdite renvoie vers /403. Une route inconnue
