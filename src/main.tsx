@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Button } from '@/components/ui/button'
+import { env } from '@/config/env'
 import plan from '../docs/TASKS.md?raw'
-import { parseRoadmap } from './roadmap'
+import { parseRoadmap } from '@/roadmap'
 import './style.css'
+
+document.title = `Plan de développement · ${env.appName}`
 
 const files = import.meta.glob<string>('../docs/specs/*.md', {
   query: '?raw',
@@ -26,10 +29,12 @@ function App() {
     <>
       <header>
         <div>
-          <span className="logo" aria-hidden="true">
+          <span className="logo shrink-0" aria-hidden="true">
             ✓
           </span>
-          Ticket Manager
+          <span className="truncate" title={env.appName}>
+            {env.appName}
+          </span>
           <span className="tag">Frontend</span>
         </div>
       </header>

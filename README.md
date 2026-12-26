@@ -19,6 +19,28 @@ Ouvrir l’adresse affichée par Vite, généralement http://localhost:5173.
 Aucun secret ni fichier .env requis. Pour une machine cloud avec un dossier
 personnel en lecture seule, définir npm_config_cache dans un dossier accessible.
 
+## Configuration publique
+
+Sans fichier de configuration, le site utilise les valeurs suivantes.
+Pour les adapter, copier [.env.example](.env.example) vers `.env.local`
+(ignoré par Git), modifier les valeurs puis redémarrer `npm run dev`.
+Pour la production, relancer `npm run build` après toute modification.
+
+| Variable             | Défaut         | Usage                                              |
+| -------------------- | -------------- | -------------------------------------------------- |
+| `VITE_APP_NAME`      | Ticket Manager | Nom affiché dans l’en-tête et le titre de l’onglet |
+| `VITE_API_BASE_PATH` | /api/v1        | Préfixe local pour le futur client HTTP de P3-01   |
+
+Le chemin commence par `/api/` et contient au moins un segment. Utiliser
+des lettres ASCII, chiffres, tirets ou traits de soulignement. La barre
+finale est facultative. Une URL externe ou un chemin invalide bloque Vite.
+Une valeur vide reprend le défaut. Ne placer aucun secret dans les variables
+`VITE_`, accessibles au navigateur. Importer `env` depuis `@/config/env`
+pour lire `appName` et `apiBasePath` dans React.
+
+Exécuter `npm run test:config` pour tester les valeurs par défaut, les
+surcharges, la validation du chemin et la résolution de l’alias.
+
 ## Tailwind CSS et shadcn/ui
 
 Le plugin Vite de Tailwind CSS 4 compile `src/style.css` et analyse les classes
