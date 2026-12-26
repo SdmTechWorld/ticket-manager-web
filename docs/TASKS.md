@@ -12,7 +12,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 ## 2. [Système de design](specs/02-design-system.md)
 
-- [ ] P2-01 Définir couleurs, typographie et espacements
+- [x] P2-01 Définir couleurs, typographie et espacements
 - [ ] P2-02 Implémenter les thèmes clair et sombre
 - [ ] P2-03 Créer les champs de formulaire partagés
 - [ ] P2-04 Créer tableaux, cartes, badges, dialogues et menus

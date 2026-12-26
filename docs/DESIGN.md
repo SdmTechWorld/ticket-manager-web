@@ -31,9 +31,38 @@ priorité, la charge des agents et les tickets récents.
 
 ## Identité et accessibilité
 
-Fond #F8FAFC, navigation #0F172A, action #4F46E5. Accents #16A34A, #D97706
-et #DC2626 associés à un libellé. Vérifier les contrastes dans les deux thèmes
-avant emploi. Grille de 4 px, texte courant de 16 px, hiérarchie par titres.
+Les [variables partagées](../src/styles/tokens.css) alimentent Tailwind et les
+composants shadcn/ui. Utiliser les rôles sémantiques dans les composants.
+
+| Usage                            | Variables                             | Référence claire          |
+| -------------------------------- | ------------------------------------- | ------------------------- |
+| Page, carte, texte               | background, card, foreground          | #F8FAFC, #FFFFFF, #0F172A |
+| Texte secondaire                 | muted-foreground                      | #475569                   |
+| Action, focus                    | primary, ring                         | #4F46E5, #4338CA          |
+| Sélection                        | secondary, secondary-foreground       | #E8E6FF, #4232BD          |
+| Succès, avertissement, danger    | success, warning, danger              | #16A34A, #D97706, #DC2626 |
+| Libellés associés sur fond clair | success-ink, warning-ink, destructive | #166534, #92400E, #B91C1C |
+
+Réserver les accents aux décorations accompagnées d’un libellé. Utiliser
+`border` pour les séparateurs décoratifs et `input` pour les contours utiles.
+Sur le bandeau sombre, utiliser `inverse-foreground`, `inverse-muted` et
+`inverse-ring`. Les tests de contraste exigent 4,5:1 pour les textes et
+3:1 pour le focus et les contours utiles. Les deux extrémités du dégradé
+sont testées. Le motif assombrit le fond.
+
+### Typographie et rythme
+
+Police système sans empattement, identifiants en monospace. Avec une racine
+de 16 px, les tailles label, caption, control, body, brand et section donnent
+12, 14, 15, 16, 20 et 30 px. Le titre page varie entre 28 et 42 px.
+Interligne de 1,5 pour le corps et de 1,2 pour les titres. Graisses 550
+pour les commandes, 600 pour les identifiants et 700 pour les titres.
+
+La grille suit le pas Tailwind de 0,25 rem. Par exemple, `gap-2` et
+`gap: --spacing(2)` donnent 8 px à la taille de référence. Préférer
+8 à 12 px entre éléments liés, 16 à 24 px dans les groupes et 32 px
+entre blocs sur grand écran.
+
 Viser WCAG 2.2 AA, focus visible, réduction du mouvement, alternatives textuelles
 aux graphiques et conservation des saisies après erreur réseau.
 

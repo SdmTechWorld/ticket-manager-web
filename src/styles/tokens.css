@@ -1,0 +1,72 @@
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --muted-foreground: #475569;
+  --border: #e2e8f0;
+  --input: #64748b;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e6ff;
+  --secondary-foreground: #4232bd;
+  --accent: #f0f2fb;
+  --accent-foreground: #17203a;
+  --ring: #4338ca;
+  --success: #16a34a;
+  --success-ink: #166534;
+  --warning: #d97706;
+  --warning-ink: #92400e;
+  --danger: #dc2626;
+  --destructive: #b91c1c;
+  --inverse: #0f172a;
+  --inverse-end: #4338aa;
+  --inverse-foreground: #ffffff;
+  --inverse-muted: #e0e7ff;
+  --inverse-ring: #ffffff;
+  --elevation: 0 8px 30px #19295208;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger: var(--danger);
+  --color-destructive: var(--destructive);
+  --color-inverse: var(--inverse);
+  --color-inverse-end: var(--inverse-end);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-inverse-muted: var(--inverse-muted);
+  --color-inverse-ring: var(--inverse-ring);
+}
+
+@theme {
+  --spacing: 0.25rem;
+  --font-sans: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --text-label: 0.75rem;
+  --text-caption: 0.875rem;
+  --text-control: 0.9375rem;
+  --text-body: 1rem;
+  --text-brand: 1.25rem;
+  --text-section: 1.875rem;
+  --text-page: clamp(1.75rem, 4vw, 2.625rem);
+  --leading-heading: 1.2;
+  --leading-body: 1.5;
+  --font-weight-medium: 550;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+}
