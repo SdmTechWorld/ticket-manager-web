@@ -19,6 +19,22 @@ Ouvrir l’adresse affichée par Vite, généralement http://localhost:5173.
 Aucun secret ni fichier .env requis. Pour une machine cloud avec un dossier
 personnel en lecture seule, définir npm_config_cache dans un dossier accessible.
 
+## Tailwind CSS et shadcn/ui
+
+Le plugin Vite de Tailwind CSS 4 compile `src/style.css` et analyse les classes
+dans `src/`. Utiliser des noms de classes complets pour permettre leur détection.
+Les alias Vite et TypeScript résolvent `@/` vers `src/`.
+
+Le [bouton](src/components/ui/button.tsx) provient de
+[shadcn/ui New York](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/button.tsx)
+([licence MIT](licenses/shadcn-ui.txt)). Il utilise le paquet Radix Slot individuel
+et la fonction `cn` pour fusionner les classes. Les boutons de phases utilisent
+la variante ghost, un focus visible et l’attribut aria-pressed.
+
+Pour ajouter une primitive, consulter `components.json`, puis utiliser par exemple
+`npx shadcn@latest add input`. Relire les fichiers générés et vérifier les
+variables de thème nécessaires avant de lancer `npm run verify`.
+
 ## Vérification
 
 Exécuter `npm run verify` avant chaque commit. Le premier échec arrête la chaîne.
