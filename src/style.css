@@ -1,3 +1,32 @@
+@import 'tailwindcss' source('./');
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --primary: #4f46e5;
+  --primary-foreground: white;
+  --background: white;
+  --accent: #f0f2fb;
+  --accent-foreground: #17203a;
+  --secondary: #e8e6ff;
+  --secondary-foreground: #4232bd;
+  --destructive: #b91c1c;
+  --input: #c8cede;
+  --ring: #4338ca;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-background: var(--background);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -62,6 +91,7 @@ p {
   margin: 0;
 }
 h1 {
+  font-weight: 700;
   font-size: clamp(28px, 4vw, 42px);
   letter-spacing: -0.045em;
   line-height: 1.15;
@@ -81,26 +111,8 @@ nav {
   display: grid;
   gap: 3px;
 }
-button {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  background: none;
-  border: none;
-  text-align: left;
-  color: #48526b;
-  font: 550 15px system-ui;
-  padding: 13px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-button:hover,
 summary:hover {
   background: #f0f2fb;
-}
-button[aria-pressed='true'] {
-  color: #4232bd;
-  background: #e8e6ff;
 }
 small {
   font: 600 12px monospace;
@@ -124,6 +136,7 @@ section {
   color: #d2d0ff;
 }
 h2 {
+  font-weight: 700;
   font-size: 30px;
   letter-spacing: -1px;
   margin-top: 8px;
@@ -184,10 +197,6 @@ details p {
     display: flex;
     overflow: auto;
     margin-bottom: 16px;
-  }
-  button {
-    white-space: nowrap;
-    gap: 8px;
   }
   .banner,
   summary {
