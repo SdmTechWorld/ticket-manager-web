@@ -1,0 +1,63 @@
+# Contrat Spring Boot
+
+[Spécifications du backend](https://github.com/SdmTechWorld/codex-api-demo/tree/main/docs/specs)
+· [Exemples HTTP](https://github.com/SdmTechWorld/codex-api-demo/blob/main/docs/API.md)
+
+Préfixe /api/v1. JSON camelCase, UUID et dates UTC ISO 8601. En profil local,
+exporter le contrat depuis http://localhost:8080/v3/api-docs pour P3-02.
+Le déploiement Compose désactive la documentation interactive.
+
+| Méthode | Chemin | Accès et réponse |
+|---|---|---|
+| POST | /auth/register | Public, CUSTOMER créé, 201 |
+| POST | /auth/login | Public, accessToken, tokenType, expiresIn |
+| GET | /auth/me | Profil courant |
+| GET | /tickets | Client limité à ses créations, personnel sans restriction |
+| POST | /tickets | Connecté, 201 avec Location |
+| GET | /tickets/{id} | Créateur ou personnel |
+| PUT | /tickets/{id} | Créateur client si OPEN ou personnel |
+| DELETE | /tickets/{id} | ADMIN, 204, supprime aussi les commentaires |
+| PATCH | /tickets/{id}/assign | Personnel, assignedTo UUID d’agent ou null |
+| PATCH | /tickets/{id}/status | Personnel, status |
+| PATCH | /tickets/{id}/priority | Personnel, priority |
+| GET | /tickets/{id}/comments | Créateur ou personnel |
+| POST | /tickets/{id}/comments | Créateur ou personnel, 201 |
+| GET | /dashboard/stats | Personnel |
+| GET | /users | ADMIN |
+| PATCH | /users/{id}/role | ADMIN, role |
+
+## Session et erreurs
+
+Personnel signifie AGENT ou ADMIN. Envoyer Authorization avec Bearer et le
+jeton sur les routes protégées. Durée actuelle de 900 secondes. Garder le
+jeton en mémoire et reconnecter après rechargement. Le serveur relit le rôle
+à chaque requête. En cas de 403, réévaluer le profil et les droits, purger les
+données devenues invisibles. Les restrictions graphiques complètent les
+contrôles du serveur.
+
+ProblemDetail utilise application/problem+json. Traiter 400 et errors[]
+(field, message), 401 (session absente ou expirée), 403 (interdit), 404
+(inconnu ou caché), 409 (conflit) et 500 (message générique). Ne pas afficher
+de données techniques brutes.
+
+## Validation et pagination
+
+Nom de 1 à 100 caractères, email normalisé de 254 caractères maximum.
+Mot de passe non blanc de 12 caractères minimum et 72 octets UTF-8 maximum,
+sans supprimer les espaces. Titre de 1 à 150 points de code et description
+de 1 à 5000 après retrait des espaces périphériques. Omettre priority pour
+MEDIUM. Une priorité nulle est invalide.
+
+Les listes exposent items, page, size, totalElements et totalPages.
+Page initiale 0, taille par défaut 20, bornes 1 à 100. Seuls les tickets
+acceptent q (1 à 100 caractères, sous-chaîne littérale sans distinction de
+casse), status, priority, assignedTo et sort (createdAt,desc par défaut).
+Les égalités sont départagées par UUID croissant.
+
+## Limites actuelles
+
+Les tickets et commentaires renvoient des UUID pour les personnes.
+Ne pas interroger /users en tant qu’agent. Permettre l’auto-affectation
+d’un agent et la saisie d’un UUID valide. Une liste nominative des agents,
+les noms des auteurs et le renouvellement de session sécurisé nécessitent
+des évolutions backend séparées.

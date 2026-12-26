@@ -1,0 +1,41 @@
+* {box-sizing:border-box}
+body {margin:0;background:#f7f8fc;color:#17203a;font:16px/1.5 system-ui,sans-serif}
+header {background:white;border-bottom:1px solid #e3e6ef}
+header div,main {width:min(1100px,92%);margin:auto}
+header div {display:flex;align-items:center;gap:12px;height:74px;font-weight:750;font-size:20px;letter-spacing:-.6px}
+.logo,.done,.pending {display:grid;place-items:center;border-radius:50%;width:22px;height:22px}
+.logo {background:#5145d8;color:white;border-radius:10px;width:34px;height:34px;transform:rotate(-6deg)}
+.tag {margin-left:auto;background:#eeedfe;color:#5145bf;padding:5px 12px;font-size:13px;letter-spacing:0;border-radius:20px}
+main {padding:44px 0 70px}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(28px,4vw,42px);letter-spacing:-.045em;line-height:1.15}
+p {color:#59637a;margin-top:10px}
+.layout {display:grid;grid-template-columns:285px 1fr;gap:36px;align-items:start;margin-top:34px}
+nav {display:grid;gap:3px}
+button {display:flex;align-items:center;gap:16px;background:none;border:none;text-align:left;color:#48526b;font:550 15px system-ui;padding:13px;border-radius:10px;cursor:pointer}
+button:hover,summary:hover {background:#f0f2fb}
+button[aria-pressed=true] {color:#4232bd;background:#e8e6ff}
+small {font:600 12px monospace;letter-spacing:1px}
+section {border:1px solid #e1e5ef;border-radius:19px;overflow:hidden;background:white;box-shadow:0 8px 30px #19295208}
+.banner {padding:28px 34px;color:white;background:repeating-radial-gradient(circle at 105% 130%,transparent 0 22px,#ffffff12 23px 24px),linear-gradient(110deg,#20204b,#5143bf)}
+.banner small {color:#d2d0ff}
+h2 {font-size:30px;letter-spacing:-1px;margin-top:8px;line-height:1.2}
+.banner p {color:#efeeff;max-width:52ch}
+details {border-top:1px solid #e8ebf2}
+summary {display:grid;grid-template-columns:22px 1fr 18px;gap:16px;align-items:center;cursor:pointer;padding:19px 32px;font-weight:550}
+summary:focus-visible {outline-offset:-4px}
+summary small {display:block;color:#626c86;margin-bottom:5px}
+.done {background:#127457;color:white}
+.pending {border:2px solid #c8cede}
+.plus {font-size:22px;color:#686e87;font-weight:400}
+details[open] .plus {transform:rotate(45deg)}
+details p {margin:0 32px 22px 70px;overflow-wrap:anywhere}
+@media(max-width:800px){
+  main {padding-top:28px}
+  .layout {display:block;margin-top:20px}
+  nav {display:flex;overflow:auto;margin-bottom:16px}
+  button {white-space:nowrap;gap:8px}
+  .banner,summary {padding:19px}
+  summary {gap:10px}
+  details p {margin:0 20px 20px 51px}
+}

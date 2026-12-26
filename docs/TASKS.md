@@ -1,0 +1,99 @@
+# Plan de développement
+
+Une case cochée indique une tâche vérifiée sur la branche courante. La fusion valide sa livraison.
+
+## 1. [Fondations](specs/01-project-foundation.md)
+
+- [x] P1-01 Initialiser React 19, TypeScript et Vite avec une première page
+- [ ] P1-02 Configurer ESLint, Prettier et les contrôles TypeScript stricts
+- [ ] P1-03 Installer Tailwind CSS et shadcn/ui
+- [ ] P1-04 Configurer les alias, les variables publiques et les scripts
+- [ ] P1-05 Installer Vitest, Testing Library et MSW
+
+## 2. [Système de design](specs/02-design-system.md)
+
+- [ ] P2-01 Définir couleurs, typographie et espacements
+- [ ] P2-02 Implémenter les thèmes clair et sombre
+- [ ] P2-03 Créer les champs de formulaire partagés
+- [ ] P2-04 Créer tableaux, cartes, badges, dialogues et menus
+- [ ] P2-05 Créer notifications, squelettes et états vides ou en erreur
+
+## 3. [Intégration API](specs/03-api-integration.md)
+
+- [ ] P3-01 Configurer Axios et le proxy Vite
+- [ ] P3-02 Générer les types depuis OpenAPI
+- [ ] P3-03 Ajouter les intercepteurs HTTP et JWT
+- [ ] P3-04 Normaliser les erreurs ProblemDetail
+- [ ] P3-05 Configurer TanStack Query et la politique de cache
+
+## 4. [Authentification](specs/04-authentication.md)
+
+- [ ] P4-01 Créer la page de connexion
+- [ ] P4-02 Créer la page d’inscription
+- [ ] P4-03 Charger la session et le profil courant
+- [ ] P4-04 Protéger les routes selon le rôle
+- [ ] P4-05 Gérer déconnexion et expiration du JWT
+
+## 5. [Navigation](specs/05-navigation.md)
+
+- [ ] P5-01 Construire la mise en page responsive
+- [ ] P5-02 Afficher la navigation selon le rôle
+- [ ] P5-03 Créer l’en-tête et le menu du compte
+- [ ] P5-04 Ajouter fil d’Ariane et navigation de retour
+- [ ] P5-05 Créer le profil et les pages 403 et 404
+
+## 6. [Gestion des tickets](specs/06-ticket-management.md)
+
+- [ ] P6-01 Afficher la liste des tickets
+- [ ] P6-02 Créer un ticket
+- [ ] P6-03 Afficher le détail d’un ticket
+- [ ] P6-04 Modifier les informations d’un ticket
+- [ ] P6-05 Supprimer avec confirmation
+
+## 7. [Cycle de vie](specs/07-ticket-workflow.md)
+
+- [ ] P7-01 Affecter ou retirer un agent
+- [ ] P7-02 Implémenter les transitions de statut
+- [ ] P7-03 Modifier la priorité
+- [ ] P7-04 Adapter les actions au rôle et au statut
+- [ ] P7-05 Synchroniser les vues après mutation
+
+## 8. [Conversations](specs/08-comments.md)
+
+- [ ] P8-01 Charger le fil de discussion
+- [ ] P8-02 Envoyer un commentaire
+- [ ] P8-03 Afficher auteur et date
+- [ ] P8-04 Paginer les commentaires
+- [ ] P8-05 Traiter visibilité, chargement et erreurs
+
+## 9. [Recherche et pagination](specs/09-search-filtering.md)
+
+- [ ] P9-01 Temporiser la recherche textuelle
+- [ ] P9-02 Filtrer par statut et priorité
+- [ ] P9-03 Filtrer par affectation
+- [ ] P9-04 Implémenter tri et pagination serveur
+- [ ] P9-05 Synchroniser filtres et URL
+
+## 10. [Tableau de bord](specs/10-dashboard.md)
+
+- [ ] P10-01 Créer les indicateurs synthétiques
+- [ ] P10-02 Tracer la répartition par statut
+- [ ] P10-03 Tracer la répartition par priorité
+- [ ] P10-04 Présenter la charge des agents
+- [ ] P10-05 Afficher les tickets récents et rafraîchir les données
+
+## 11. [Administration](specs/11-user-management.md)
+
+- [ ] P11-01 Afficher les utilisateurs
+- [ ] P11-02 Paginer les comptes
+- [ ] P11-03 Changer un rôle
+- [ ] P11-04 Expliquer les conflits administratifs
+- [ ] P11-05 Tester la révocation des permissions
+
+## 12. [Qualité et livraison](specs/12-deployment.md)
+
+- [ ] P12-01 Auditer accessibilité et responsive
+- [ ] P12-02 Automatiser les parcours Playwright
+- [ ] P12-03 Configurer GitHub Actions
+- [ ] P12-04 Créer l’image Docker et la configuration Nginx
+- [ ] P12-05 Vérifier le déploiement complet
