@@ -85,3 +85,27 @@ reste valable sur la page en cours.
 Le document applique la classe `dark` avant le premier rendu. Le thème
 sombre redéfinit les variables sémantiques et conserve le bandeau inversé.
 Utiliser `solid-foreground` sur les fonds success-ink et destructive.
+
+## Champs de formulaire
+
+Utiliser [FormField](../src/components/ui/form-field.tsx) pour les saisies,
+les zones de texte et les listes natives. Le formulaire parent fournit
+l’erreur de validation et conserve les données. Le champ associe le libellé,
+l’aide et l’erreur à un identifiant stable. Un identifiant explicite doit
+être unique. Une erreur active `aria-invalid` et apparaît dans une alerte.
+
+```tsx
+<FormField label="Titre" name="title" required hint="150 caractères maximum" error={errors.title} />
+<FormField as="textarea" label="Description" name="description" rows={5} required />
+<FormField as="select" label="Priorité" name="priority" defaultValue="MEDIUM">
+  <option value="LOW">Basse</option>
+  <option value="MEDIUM">Moyenne</option>
+  <option value="HIGH">Haute</option>
+  <option value="CRITICAL">Critique</option>
+</FormField>
+```
+
+Les attributs natifs, événements et références React 19 sont transmis au
+contrôle. Un champ `disabled` est exclu de la navigation et de la soumission.
+Pour garder une valeur de saisie non modifiable dans le formulaire, utiliser
+`readOnly` sur un champ texte. Le symbole * marque les champs obligatoires.

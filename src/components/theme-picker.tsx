@@ -1,3 +1,4 @@
+import { FormField } from '@/components/ui/form-field'
 import { useLayoutEffect, useState } from 'react'
 
 export function ThemePicker() {
@@ -32,13 +33,18 @@ export function ThemePicker() {
   }
 
   return (
-    <label className="theme-picker">
-      <span className="max-sm:sr-only">Thème</span>
-      <select value={preference} onChange={(event) => choose(event.target.value)}>
-        <option value="system">Système</option>
-        <option value="light">Clair</option>
-        <option value="dark">Sombre</option>
-      </select>
-    </label>
+    <FormField
+      as="select"
+      label="Thème"
+      wrapperClassName="ml-auto flex shrink-0 items-center tracking-normal"
+      labelClassName="text-muted-foreground max-sm:sr-only"
+      className="w-auto border-0 bg-secondary px-2 text-sm font-semibold text-secondary-foreground"
+      value={preference}
+      onChange={(event) => choose(event.target.value)}
+    >
+      <option value="system">Système</option>
+      <option value="light">Clair</option>
+      <option value="dark">Sombre</option>
+    </FormField>
   )
 }
