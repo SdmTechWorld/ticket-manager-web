@@ -46,6 +46,10 @@ d’authentification. Maintenir `protectedRoutes` avec les opérations OpenAPI.
 Un 401 efface uniquement le jeton utilisé si celui-ci est encore actif.
 Un refus 403, une erreur de connexion ou une annulation via `signal` conserve
 la session. Les erreurs Axios sont propagées sans nouvelle tentative.
+Dans un bloc `catch`, appeler `normalizeApiError(error)` de `@/api/errors`.
+Ignorer `null` (annulation). Afficher `message` et les messages de
+`fieldErrors.get("title")` comme texte pour le champ concerné. Le statut
+HTTP est disponible dans `status` ou vaut `null` sans réponse.
 La gestion du cache et des redirections à l’expiration relève de P4-05.
 
 ProblemDetail utilise application/problem+json. Traiter 400 et errors[]
