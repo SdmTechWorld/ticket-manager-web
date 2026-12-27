@@ -78,3 +78,19 @@ Ne pas interroger /users en tant qu’agent. Permettre l’auto-affectation
 d’un agent et la saisie d’un UUID valide. Une liste nominative des agents,
 les noms des auteurs et le renouvellement de session sécurisé nécessitent
 des évolutions backend séparées.
+
+## Cache des lectures
+
+Le fournisseur TanStack Query conserve les données en mémoire. Elles restent
+fraîches 30 secondes. Utiliser `queryKeys(userId)` de `@/api/queryKeys` avec
+l’identifiant du compte connecté, jamais son jeton. Passer les mêmes paramètres
+à `keys.tickets(params)` et à Axios, y compris les filtres, le tri et la page.
+Après une mutation réussie, invalider les listes concernées avec
+`queryClient.invalidateQueries({ queryKey: keys.ticketLists })` ou
+`keys.userLists`, ainsi que `keys.dashboard`. Le préfixe `keys.ticket(id)`
+inclut les commentaires du ticket.
+
+Laisser Axios propager ses erreurs jusqu’à TanStack Query. Une lecture peut
+être retentée une fois en cas de panne réseau, délai dépassé ou réponse 5xx.
+Aucune relance automatique des mutations, annulations ou réponses 4xx.
+Appliquer `normalizeApiError` au moment de présenter l’erreur.

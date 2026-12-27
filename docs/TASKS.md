@@ -24,7 +24,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P3-02 Générer les types depuis OpenAPI
 - [x] P3-03 Ajouter les intercepteurs HTTP et JWT
 - [x] P3-04 Normaliser les erreurs ProblemDetail
-- [ ] P3-05 Configurer TanStack Query et la politique de cache
+- [x] P3-05 Configurer TanStack Query et la politique de cache
 
 ## 4. [Authentification](specs/04-authentication.md)
 
