@@ -38,7 +38,10 @@ jeton en mémoire et reconnecter après rechargement. Le serveur relit le rôle
 données devenues invisibles. Les restrictions graphiques complètent les
 contrôles du serveur.
 
-Après connexion, passer le jeton à `setAccessToken` depuis `@/api/client`.
+Après connexion, `loadSession` demande le profil à `GET /auth/me`. Le serveur
+valide le JWT. Le client compare son sujet `sub` à l’UUID du profil et utilise
+uniquement le rôle renvoyé par le serveur. `useContext(CurrentUser)` expose le profil
+validé depuis le cache TanStack Query. Sans profil, masquer le contenu privé.
 Appeler `setAccessToken(null)` à la déconnexion. Utiliser des chemins de
 ressource relatifs comme `/auth/me`, sans remplacer la base ni les en-têtes
 d’authentification. Maintenir `protectedRoutes` avec les opérations OpenAPI.

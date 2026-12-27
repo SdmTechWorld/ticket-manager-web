@@ -1,0 +1,56 @@
+import { skipToken, useQuery, type QueryClient } from '@tanstack/react-query'
+import { jwtDecode } from 'jwt-decode'
+import { useSyncExternalStore } from 'react'
+import { api, beginSession, getSessionUserId, setAccessToken, subscribeSession } from '@/api/client'
+import type { CurrentUserResponse } from '@/api/generated/types.gen'
+import { queryKeys } from '@/api/queryKeys'
+
+export type Profile = Required<Pick<CurrentUserResponse, 'id' | 'email' | 'name' | 'role'>> &
+  Pick<CurrentUserResponse, 'createdAt'>
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+
+export async function loadSession(client: QueryClient, token: string, signal: AbortSignal) {
+  signal.throwIfAborted()
+  const session = beginSession(token)
+  try {
+    // Seul le serveur valide le JWT. Son sujet sert à contrôler la cohérence du profil.
+    const { sub } = jwtDecode(token)
+    if (typeof sub !== 'string' || !uuid.test(sub)) throw new Error('Identifiant invalide')
+    const { data, status } = await api.get<CurrentUserResponse>('/auth/me', { signal })
+    signal.throwIfAborted()
+    if (!session.current()) throw new Error('Session remplacée')
+    const { id, name, email, role, createdAt } = data ?? {}
+    if (
+      status !== 200 ||
+      typeof id !== 'string' ||
+      id.toLowerCase() !== sub.toLowerCase() ||
+      typeof name !== 'string' ||
+      !name.trim() ||
+      typeof email !== 'string' ||
+      !email.trim() ||
+      (role !== 'CUSTOMER' && role !== 'AGENT' && role !== 'ADMIN')
+    ) {
+      throw new Error('Profil invalide')
+    }
+    client.setQueryData<Profile>(queryKeys(id).me, {
+      id,
+      name,
+      email,
+      role,
+      ...(typeof createdAt === 'string' && { createdAt }),
+    })
+    session.confirm(id)
+  } catch (error) {
+    if (session.current()) setAccessToken(null)
+    throw error
+  }
+}
+
+export function useSessionProfile() {
+  const id = useSyncExternalStore(subscribeSession, getSessionUserId)
+  const { data } = useQuery<Profile>({
+    queryKey: id ? queryKeys(id).me : ['anonymous'],
+    queryFn: skipToken,
+  })
+  return id ? data : null
+}
