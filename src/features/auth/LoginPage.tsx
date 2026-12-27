@@ -76,7 +76,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-[calc(100svh-73px)] place-items-center">
+    <div className="auth-page grid place-items-center">
       <title>{'Connexion · ' + env.appName}</title>
       <Card className="w-full max-w-md p-6 sm:p-10">
         <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
@@ -135,6 +135,6 @@ export function LoginPage() {
           </Button>
         </p>
       </Card>
-    </main>
+    </div>
   )
 }

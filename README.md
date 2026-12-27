@@ -32,6 +32,11 @@ Depuis la connexion, choisir « Créer un compte » ou ouvrir `/register`.
 Après création du compte client, sélectionner « Se connecter ». En cas de
 conflit, le formulaire conserve le nom et l’adresse et efface le mot de passe.
 
+Dans l’espace connecté, le volet latéral se replie sous 64 rem. Le bouton
+« Menu » ouvre les liens et la touche Échap les referme. « Nouveau ticket »
+reste accessible. Le premier lien au clavier, « Aller au contenu », permet
+de passer directement au contenu principal.
+
 ## Configuration publique
 
 Sans fichier de configuration, le site utilise les valeurs suivantes.

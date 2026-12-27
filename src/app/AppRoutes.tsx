@@ -46,9 +46,9 @@ function destination(from: unknown, profile: Profile) {
 function Page({ title, code }: { title: string; code?: number }) {
   const profile = useContext(CurrentUser)
   return (
-    <main>
+    <div>
       <title>{title + ' · ' + env.appName}</title>
-      <Card className="mx-auto max-w-xl p-6 sm:p-10">
+      <Card className={profile ? 'p-6 sm:p-10' : 'mx-auto max-w-xl p-6 sm:p-10'}>
         {code && <span className="font-mono text-sm text-muted-foreground">{code}</span>}
         <h1>{title}</h1>
         {!code && (
@@ -56,13 +56,13 @@ function Page({ title, code }: { title: string; code?: number }) {
             Bienvenue, {profile?.name}. Cette page est en cours de préparation.
           </p>
         )}
-        <Button asChild className="mt-6">
+        <Button asChild variant="secondary" className="mt-6">
           <Link to={code && profile ? home(profile) : '/'}>
             {code && profile ? 'Retour à mon espace' : 'Plan de développement'}
           </Link>
         </Button>
       </Card>
-    </main>
+    </div>
   )
 }
 
@@ -91,20 +91,19 @@ function TicketGate({
       return 200
     },
   })
-  if (query.isPending || query.isFetching)
-    return <main role="status">Vérification de l’accès…</main>
+  if (query.isPending || query.isFetching) return <div role="status">Vérification de l’accès…</div>
   const status = query.isError ? normalizeApiError(query.error)?.status : query.data
   if (status === 404) return <Page code={404} title="Page introuvable" />
   if (status === 403) return <Navigate replace to="/403" />
   if (status !== 200)
     return (
-      <main>
+      <div>
         <Feedback
           state="error"
           message="Impossible de vérifier l’accès au ticket."
           onRetry={() => void query.refetch()}
         />
-      </main>
+      </div>
     )
   return <Page title={title} />
 }

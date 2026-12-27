@@ -68,7 +68,7 @@ p {
   align-items: start;
   margin-top: --spacing(8);
 }
-nav {
+.layout > nav {
   display: grid;
   gap: --spacing(1);
 }
@@ -149,7 +149,7 @@ details p {
     display: block;
     margin-top: --spacing(5);
   }
-  nav {
+  .layout > nav {
     display: flex;
     overflow: auto;
     margin-bottom: --spacing(4);
@@ -163,5 +163,41 @@ details p {
   }
   details p {
     margin: 0 --spacing(5) --spacing(5) --spacing(14);
+  }
+}
+
+.workspace {
+  display: grid;
+  width: min(1100px, 92%);
+  margin: auto;
+  padding-block: --spacing(6);
+  gap: --spacing(6);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.workspace > main {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+
+@media (min-width: 64rem) {
+  .workspace {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: --spacing(10);
+    padding-block: --spacing(11);
+  }
+}
+
+main:has(> .auth-page) {
+  display: grid;
+  min-height: calc(100svh - 73px);
+  padding-block: --spacing(6);
+}
+
+@media (max-width: 40rem) {
+  header > div {
+    gap: --spacing(2);
   }
 }
