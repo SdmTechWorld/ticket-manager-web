@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -13,7 +14,11 @@ const password = '  exemple de saisie  '
 
 async function fill() {
   const user = userEvent.setup()
-  render(<LoginPage />)
+  render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>,
+  )
   await user.type(screen.getByLabelText(/Adresse e-mail/), 'Alice@Example.org')
   await user.type(screen.getByLabelText(/^Mot de passe/), password)
   return user
@@ -21,7 +26,11 @@ async function fill() {
 
 test('valide les champs et place le focus sur la première erreur', async () => {
   const user = userEvent.setup()
-  render(<LoginPage />)
+  render(
+    <MemoryRouter>
+      <LoginPage />
+    </MemoryRouter>,
+  )
   await user.click(screen.getByRole('button', { name: 'Se connecter' }))
   expect(await screen.findAllByRole('alert')).toHaveLength(2)
   expect(screen.getByLabelText(/Adresse e-mail/)).toHaveFocus()

@@ -24,6 +24,10 @@ nécessite une API active avec un compte existant. Après succès, le jeton rest
 en mémoire et la page affiche une confirmation. Le profil et les redirections
 par rôle sont prévus en P4-03 et P4-04.
 
+Depuis la connexion, choisir « Créer un compte » ou ouvrir `/register`.
+Après création du compte client, sélectionner « Se connecter ». En cas de
+conflit, le formulaire conserve le nom et l’adresse et efface le mot de passe.
+
 ## Configuration publique
 
 Sans fichier de configuration, le site utilise les valeurs suivantes.

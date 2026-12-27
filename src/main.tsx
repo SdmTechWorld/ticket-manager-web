@@ -1,3 +1,4 @@
+import { RegisterPage } from '@/features/auth/RegisterPage'
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -25,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
       <Suspense fallback={<main role="status">Chargement…</main>}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
           <Route path="*" element={<Roadmap />} />
         </Routes>
       </Suspense>
