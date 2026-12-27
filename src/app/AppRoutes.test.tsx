@@ -120,3 +120,18 @@ test('une adresse inconnue ne révèle aucun contenu privé', () => {
   visit('/inconnue')
   expect(screen.getByRole('heading', { name: 'Page introuvable' })).toBeVisible()
 })
+
+test.each([
+  ['', 'Détail du ticket'],
+  ['/edit', 'Modifier le ticket'],
+])('accepte un UUID en majuscules dans /tickets/:id%s', async (suffix, title) => {
+  const id = 'abcde123-4567-4890-abcd-123456789abc'
+  const path = '/tickets/' + id.toUpperCase()
+  server.use(
+    http.get(env.apiBasePath + path, () =>
+      HttpResponse.json({ id, createdBy: account.id, status: 'OPEN' }),
+    ),
+  )
+  visit(path + suffix, 'CUSTOMER')
+  expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+})

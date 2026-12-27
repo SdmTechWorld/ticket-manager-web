@@ -83,7 +83,7 @@ function TicketGate({
     gcTime: 0,
     queryFn: async ({ signal }) => {
       const { data } = await api.get<TicketResponse>('/tickets/' + id, { signal })
-      if (data?.id !== id) return 404
+      if (typeof data?.id !== 'string' || data.id.toLowerCase() !== id.toLowerCase()) return 404
       if (profile.role === 'CUSTOMER') {
         if (data.createdBy !== profile.id) return 404
         if (edit && data.status !== 'OPEN') return 403
