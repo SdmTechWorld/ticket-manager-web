@@ -1,5 +1,10 @@
 import { ThemePicker } from '@/components/theme-picker'
-import { useState } from 'react'
+import { Card } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Table } from '@/components/ui/table'
+import { Dialog } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Button } from '@/components/ui/button'
 import { env } from '@/config/env'
@@ -23,7 +28,55 @@ const phases = parseRoadmap(
 const tasks = phases.flatMap((phase) => phase.tasks)
 const completed = tasks.filter((task) => task.done).length
 
+function ProgressDialog() {
+  return (
+    <Dialog
+      trigger={<Button variant="secondary">Avancement</Button>}
+      title="Avancement"
+      description={completed + ' tâches terminées sur ' + tasks.length}
+    >
+      <Table caption="Avancement par phase">
+        <thead>
+          <tr>
+            <th scope="col">Phase</th>
+            <th scope="col">Tâches</th>
+            <th scope="col">État</th>
+          </tr>
+        </thead>
+        <tbody>
+          {phases.map((phase) => {
+            const count = phase.tasks.filter((task) => task.done).length
+            return (
+              <tr key={phase.number}>
+                <td>{phase.title}</td>
+                <td className="whitespace-nowrap tabular-nums">
+                  {count} / {phase.tasks.length}
+                </td>
+                <td>
+                  {count === phase.tasks.length ? (
+                    <Badge tone="success">Terminée</Badge>
+                  ) : count ? (
+                    <Badge tone="info">En cours</Badge>
+                  ) : (
+                    <Badge>À faire</Badge>
+                  )}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </Table>
+    </Dialog>
+  )
+}
+
 function App() {
+  const panel = useRef<HTMLElement>(null)
+  function toggleCriteria(open: boolean) {
+    panel.current?.querySelectorAll('details').forEach((detail) => {
+      detail.open = open
+    })
+  }
   const [index, select] = useState(0)
   const phase = phases[index]
   return (
@@ -40,10 +93,32 @@ function App() {
         </div>
       </header>
       <main>
-        <h1>Plan de développement</h1>
-        <p>
-          {phases.length} phases · {tasks.length} tâches · {completed} sur {tasks.length} terminées
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1>Plan de développement</h1>
+            <p>
+              {phases.length} phases · {tasks.length} tâches · {completed} sur {tasks.length}{' '}
+              terminées
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <ProgressDialog />
+            <DropdownMenu
+              trigger={
+                <Button>
+                  Critères <span aria-hidden="true">▾</span>
+                </Button>
+              }
+            >
+              <DropdownMenuItem onSelect={() => toggleCriteria(true)}>
+                Tout déplier
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => toggleCriteria(false)}>
+                Tout replier
+              </DropdownMenuItem>
+            </DropdownMenu>
+          </div>
+        </div>
         <div className="layout">
           <nav aria-label="Phases">
             {phases.map((item, i) => (
@@ -60,7 +135,7 @@ function App() {
               </Button>
             ))}
           </nav>
-          <section key={index} aria-label={phase.title}>
+          <Card ref={panel} className="overflow-hidden" key={index} aria-label={phase.title}>
             <div className="banner">
               <small>
                 PHASE {phase.number} / {phases.length}
@@ -89,7 +164,7 @@ function App() {
                 <p>{task.criterion}</p>
               </details>
             ))}
-          </section>
+          </Card>
         </div>
       </main>
     </>
