@@ -109,3 +109,14 @@ Les attributs natifs, événements et références React 19 sont transmis au
 contrôle. Un champ `disabled` est exclu de la navigation et de la soumission.
 Pour garder une valeur de saisie non modifiable dans le formulaire, utiliser
 `readOnly` sur un champ texte. Le symbole * marque les champs obligatoires.
+
+### Tableaux, cartes et interactions
+
+Une `Card` regroupe le contenu d’une section. Lui donner un nom accessible.
+`Table` exige une légende et permet le défilement horizontal au clavier.
+Les `Badge` affichent toujours un libellé qui indique l’état sans dépendre de la couleur.
+
+Utiliser un bouton comme déclencheur de `Dialog` ou `DropdownMenu`.
+Le dialogue possède un titre, une description et un bouton Fermer.
+Les flèches parcourent les actions disponibles du menu, Entrée valide et
+Échap ferme le menu ou le dialogue en rendant le focus au déclencheur.

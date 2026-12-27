@@ -79,13 +79,6 @@ small {
   font: var(--font-weight-semibold) var(--text-label)/var(--leading-body) var(--font-mono);
   letter-spacing: 1px;
 }
-section {
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: var(--elevation);
-}
 .banner {
   --ring: var(--inverse-ring);
   padding: --spacing(7) --spacing(8);
@@ -97,7 +90,7 @@ section {
 .banner small {
   color: var(--inverse-muted);
 }
-h2 {
+.banner h2 {
   font-weight: var(--font-weight-bold);
   font-size: var(--text-section);
   letter-spacing: -1px;
