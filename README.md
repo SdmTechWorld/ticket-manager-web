@@ -22,7 +22,9 @@ personnel en lecture seule, définir npm_config_cache dans un dossier accessible
 Depuis le plan, sélectionner « Se connecter » ou ouvrir `/login`. La connexion
 nécessite une API active avec un compte existant. Après succès, le jeton reste
 en mémoire. La page attend la validation du profil par `GET /auth/me` avant
-d’afficher le nom du compte. Les redirections par rôle sont prévues en P4-04.
+d’ouvrir la destination interne autorisée, ou par défaut `/tickets` pour un
+client et `/dashboard` pour le personnel. Le serveur reste responsable des
+autorisations. Les écrans métier sont encore provisoires.
 
 Depuis la connexion, choisir « Créer un compte » ou ouvrir `/register`.
 Après création du compte client, sélectionner « Se connecter ». En cas de

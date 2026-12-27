@@ -10,7 +10,7 @@ import { queryKeys } from '@/api/queryKeys'
 import { api, getSessionUserId, setAccessToken } from '@/api/client'
 import { env } from '@/config/env'
 import { server } from '@/test/server'
-import { LoginPage } from './LoginPage'
+import { AppRoutes } from '@/app/AppRoutes'
 
 afterEach(() => setAccessToken(null))
 const endpoint = env.apiBasePath + '/auth/login'
@@ -35,8 +35,8 @@ async function fill(client = createQueryClient()) {
   render(
     <QueryClientProvider client={client}>
       <SessionProvider>
-        <MemoryRouter>
-          <LoginPage />
+        <MemoryRouter initialEntries={['/login']}>
+          <AppRoutes />
         </MemoryRouter>
       </SessionProvider>
     </QueryClientProvider>,
@@ -52,8 +52,8 @@ test('valide les champs et place le focus sur la première erreur', async () => 
   render(
     <QueryClientProvider client={client}>
       <SessionProvider>
-        <MemoryRouter>
-          <LoginPage />
+        <MemoryRouter initialEntries={['/login']}>
+          <AppRoutes />
         </MemoryRouter>
       </SessionProvider>
     </QueryClientProvider>,
@@ -86,11 +86,11 @@ test('envoie uniquement les identifiants au clavier et utilise le jeton en mémo
   const user = await fill(client)
   await user.keyboard('{Enter}')
   expect(await screen.findByText('Vérification du profil…')).toBeDisabled()
-  expect(screen.queryByText('Connexion réussie')).not.toBeInTheDocument()
+  expect(screen.queryByText('Tickets')).not.toBeInTheDocument()
   expect(getSessionUserId()).toBeNull()
   release()
-  expect(await screen.findByRole('status')).toHaveTextContent('Connexion réussie')
-  expect(screen.getByText('Bienvenue, Alice.')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Tickets' })).toBeVisible()
+  expect(screen.getByText(/Bienvenue, Alice/)).toBeInTheDocument()
   expect(getSessionUserId()).toBe(profile.id)
   expect(client.getQueryData(queryKeys(profile.id).me)).toEqual(profile)
   expect(body).toEqual({ email: 'alice@example.org', password })
@@ -164,6 +164,6 @@ test('une réponse tardive ne remplace pas une nouvelle session', async () => {
   const user = await fill()
   await user.keyboard('{Enter}')
   expect(await screen.findByRole('alert')).toBeVisible()
-  expect(screen.queryByText('Bienvenue, Alice.')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Bienvenue, Alice/)).not.toBeInTheDocument()
   expect((await api.get('/tickets')).data.current).toBe(true)
 })
