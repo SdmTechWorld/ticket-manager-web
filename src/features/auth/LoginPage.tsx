@@ -1,4 +1,6 @@
-import { ArrowRight, CircleCheck, Eye, EyeOff, TicketCheck } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { PasswordField } from './PasswordField'
+import { ArrowRight, CircleCheck, TicketCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, setAccessToken } from '@/api/client'
@@ -12,7 +14,6 @@ import { env } from '@/config/env'
 export function LoginPage() {
   const pending = useRef<AbortController | null>(null)
   useEffect(() => () => pending.current?.abort(), [])
-  const [visible, setVisible] = useState(false)
   const [connected, setConnected] = useState(false)
   const {
     register,
@@ -95,30 +96,14 @@ export function LoginPage() {
                 })}
                 error={errors.email?.message}
               />
-              <div className="relative">
-                <FormField
-                  label="Mot de passe"
-                  type={visible ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  readOnly={isSubmitting}
-                  className="pr-12"
-                  {...register('password', {
-                    validate: (value) => !!value.trim() || 'Saisissez votre mot de passe.',
-                  })}
-                  error={errors.password?.message}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-1 top-8 text-muted-foreground"
-                  aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                  onClick={() => setVisible(!visible)}
-                >
-                  {visible ? <EyeOff /> : <Eye />}
-                </Button>
-              </div>
+              <PasswordField
+                autoComplete="current-password"
+                readOnly={isSubmitting}
+                registration={register('password', {
+                  validate: (value) => !!value.trim() || 'Saisissez votre mot de passe.',
+                })}
+                error={errors.password?.message}
+              />
               {errors.root?.message && (
                 <div role="alert" className="text-sm text-destructive">
                   {errors.root.message}
@@ -129,6 +114,12 @@ export function LoginPage() {
                 <ArrowRight aria-hidden />
               </Button>
             </form>
+            <p className="text-center text-sm">
+              Pas encore de compte ?{' '}
+              <Button asChild variant="link" className="px-1">
+                <Link to="/register">Créer un compte</Link>
+              </Button>
+            </p>
           </>
         )}
       </Card>
