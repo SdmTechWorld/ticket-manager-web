@@ -3,8 +3,11 @@
 [Spécifications du backend](https://github.com/SdmTechWorld/codex-api-demo/tree/main/docs/specs)
 · [Exemples HTTP](https://github.com/SdmTechWorld/codex-api-demo/blob/main/docs/API.md)
 
-Préfixe /api/v1. JSON camelCase, UUID et dates UTC ISO 8601. En profil local,
-exporter le contrat depuis http://localhost:8080/v3/api-docs pour P3-02.
+Préfixe /api/v1. JSON camelCase, UUID et dates UTC ISO 8601.
+Le [contrat OpenAPI](../openapi/ticket-manager.json) provient de
+`/v3/api-docs` en profil `local` (backend `efe6bd7`).
+Les champs de réponse absents de `required` sont facultatifs en TypeScript.
+Vérifier leur présence avant utilisation. Les types ne valident pas les données à l’exécution.
 Le déploiement Compose désactive la documentation interactive.
 
 | Méthode | Chemin                 | Accès et réponse                                          |
