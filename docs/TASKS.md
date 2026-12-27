@@ -20,7 +20,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 ## 3. [Intégration API](specs/03-api-integration.md)
 
-- [ ] P3-01 Configurer Axios et le proxy Vite
+- [x] P3-01 Configurer Axios et le proxy Vite
 - [ ] P3-02 Générer les types depuis OpenAPI
 - [ ] P3-03 Ajouter les intercepteurs HTTP et JWT
 - [ ] P3-04 Normaliser les erreurs ProblemDetail

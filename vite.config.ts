@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
+  server: { proxy: { '/api/': 'http://localhost:8080' } },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

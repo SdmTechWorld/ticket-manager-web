@@ -29,7 +29,7 @@ Pour la production, relancer `npm run build` après toute modification.
 | Variable             | Défaut         | Usage                                              |
 | -------------------- | -------------- | -------------------------------------------------- |
 | `VITE_APP_NAME`      | Ticket Manager | Nom affiché dans l’en-tête et le titre de l’onglet |
-| `VITE_API_BASE_PATH` | /api/v1        | Préfixe local pour le futur client HTTP de P3-01   |
+| `VITE_API_BASE_PATH` | /api/v1        | Préfixe local du client Axios                      |
 
 Le chemin commence par `/api/` et contient au moins un segment. Utiliser
 des lettres ASCII, chiffres, tirets ou traits de soulignement. La barre
@@ -40,6 +40,25 @@ pour lire `appName` et `apiBasePath` dans React.
 
 Exécuter `npm run test:config` pour tester les valeurs par défaut, les
 surcharges, la validation du chemin et la résolution de l’alias.
+
+## Client HTTP et proxy de développement
+
+Démarrer Spring Boot sur `http://localhost:8080`, puis lancer `npm run dev`.
+Importer le client partagé et fournir uniquement le chemin de la ressource.
+
+```ts
+import { api } from '@/api/client'
+
+const response = await api.get('/tickets', { params: { page: 0, size: 20 } })
+```
+
+Par défaut, le navigateur appelle `/api/v1/tickets?page=0&size=20` sur
+l’origine du frontend. Vite relaie les requêtes sous `/api/` sans réécriture.
+Les routes protégées nécessitent un jeton, dont l’ajout est prévu en P3-03.
+En production, configurer le proxy du serveur web pour conserver ce chemin.
+
+Exécuter `node --test tests/proxy.test.mjs` pour vérifier le transfert avec un
+serveur HTTP local temporaire, sans lancer Spring Boot.
 
 ## Tailwind CSS et shadcn/ui
 
