@@ -8,8 +8,42 @@ export const api = axios.create({
 
 let accessToken: string | null = null
 
+let sessionVersion = 0
+let userId: string | null = null
+const listeners = new Set<() => void>()
+
+export function subscribeSession(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function getSessionUserId() {
+  return userId
+}
+
+function publishIdentity(id: string | null) {
+  userId = id
+  listeners.forEach((listener) => listener())
+}
+
 export function setAccessToken(token: string | null) {
+  sessionVersion++
   accessToken = token
+  publishIdentity(null)
+}
+
+export function beginSession(token: string) {
+  setAccessToken(token)
+  const version = sessionVersion
+  // Une réponse tardive ne doit jamais activer ou effacer une autre session.
+  return {
+    current: () => version === sessionVersion,
+    confirm(id: string) {
+      if (version === sessionVersion && accessToken) publishIdentity(id)
+    },
+  }
 }
 
 // Accepter uniquement les chemins relatifs connus, sans segment encodé ou traversée.

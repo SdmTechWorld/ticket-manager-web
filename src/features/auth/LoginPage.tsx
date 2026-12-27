@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom'
 import { PasswordField } from './PasswordField'
 import { ArrowRight, CircleCheck, TicketCheck } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { api, setAccessToken } from '@/api/client'
+import { useQueryClient } from '@tanstack/react-query'
+import { CurrentUser } from './SessionProvider'
+import { loadSession } from './session'
+import { api } from '@/api/client'
 import { normalizeApiError } from '@/api/errors'
 import type { LoginRequestWritable, LoginResponse } from '@/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
@@ -14,7 +17,9 @@ import { env } from '@/config/env'
 export function LoginPage() {
   const pending = useRef<AbortController | null>(null)
   useEffect(() => () => pending.current?.abort(), [])
-  const [connected, setConnected] = useState(false)
+  const client = useQueryClient()
+  const profile = useContext(CurrentUser)
+  const [checking, setChecking] = useState(false)
   const {
     register,
     handleSubmit,
@@ -39,9 +44,24 @@ export function LoginPage() {
         setError('root', { message: 'Connexion impossible. Réessayez plus tard.' })
         return
       }
-      setAccessToken(data.accessToken)
+      setChecking(true)
+      try {
+        await loadSession(client, data.accessToken, pending.current.signal)
+      } catch (cause) {
+        if (!pending.current.signal.aborted) {
+          const error = normalizeApiError(cause)
+          setError('root', {
+            message:
+              error?.status === 401
+                ? error.message
+                : 'Impossible de vérifier votre profil. Réessayez.',
+          })
+        }
+        return
+      } finally {
+        setChecking(false)
+      }
       reset()
-      setConnected(true)
     } catch (cause) {
       const error = normalizeApiError(cause)
       if (!error) return
@@ -62,14 +82,13 @@ export function LoginPage() {
       <title>{'Connexion · ' + env.appName}</title>
       <Card className="w-full max-w-md p-6 sm:p-10">
         <div className="mb-6 grid size-14 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
-          {connected ? (
-            <CircleCheck size={30} aria-hidden />
-          ) : (
-            <TicketCheck size={30} aria-hidden />
-          )}
+          {profile ? <CircleCheck size={30} aria-hidden /> : <TicketCheck size={30} aria-hidden />}
         </div>
-        {connected ? (
-          <h1 role="status">Connexion réussie</h1>
+        {profile ? (
+          <>
+            <h1 role="status">Connexion réussie</h1>
+            <p className="wrap-anywhere">Bienvenue, {profile.name}.</p>
+          </>
         ) : (
           <>
             <h1>Connexion</h1>
@@ -110,7 +129,11 @@ export function LoginPage() {
                 </div>
               )}
               <Button type="submit" className="mt-1 min-h-12" disabled={isSubmitting}>
-                {isSubmitting ? 'Connexion en cours…' : 'Se connecter'}
+                {checking
+                  ? 'Vérification du profil…'
+                  : isSubmitting
+                    ? 'Connexion en cours…'
+                    : 'Se connecter'}
                 <ArrowRight aria-hidden />
               </Button>
             </form>
