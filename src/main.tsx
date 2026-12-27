@@ -1,3 +1,4 @@
+import { Feedback } from '@/components/ui/feedback'
 import { ThemePicker } from '@/components/theme-picker'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -71,11 +72,14 @@ function ProgressDialog() {
 }
 
 function App() {
+  const [notice, setNotice] = useState('')
+  const criteriaButton = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
   function toggleCriteria(open: boolean) {
     panel.current?.querySelectorAll('details').forEach((detail) => {
       detail.open = open
     })
+    setNotice(open ? 'Tous les critères ont été dépliés.' : 'Tous les critères ont été repliés.')
   }
   const [index, select] = useState(0)
   const phase = phases[index]
@@ -105,7 +109,7 @@ function App() {
             <ProgressDialog />
             <DropdownMenu
               trigger={
-                <Button>
+                <Button ref={criteriaButton}>
                   Critères <span aria-hidden="true">▾</span>
                 </Button>
               }
@@ -128,7 +132,10 @@ function App() {
                 className="h-auto cursor-pointer justify-start gap-4 rounded-[10px] p-3 text-left text-[length:var(--text-control)] font-medium text-muted-foreground focus-visible:ring-inset aria-pressed:bg-secondary aria-pressed:text-secondary-foreground max-[801px]:gap-2"
                 key={item.number}
                 aria-pressed={index === i}
-                onClick={() => select(i)}
+                onClick={() => {
+                  setNotice('')
+                  select(i)
+                }}
               >
                 <small>{item.number}</small>
                 {item.title}
@@ -143,6 +150,18 @@ function App() {
               <h2>{phase.title}</h2>
               <p>{phase.goal}</p>
             </div>
+            <Feedback
+              {...(notice
+                ? {
+                    state: 'notification',
+                    message: notice,
+                    onDismiss: () => {
+                      setNotice('')
+                      criteriaButton.current?.focus()
+                    },
+                  }
+                : { state: 'idle' })}
+            />
             {phase.tasks.map((task) => (
               <details key={task.id}>
                 <summary>

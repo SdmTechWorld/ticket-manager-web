@@ -120,3 +120,17 @@ Utiliser un bouton comme déclencheur de `Dialog` ou `DropdownMenu`.
 Le dialogue possède un titre, une description et un bouton Fermer.
 Les flèches parcourent les actions disponibles du menu, Entrée valide et
 Échap ferme le menu ou le dialogue en rendant le focus au déclencheur.
+
+### Notifications et états de chargement
+
+Garder `Feedback` monté dès l’état `idle` pour que les lecteurs d’écran
+détectent les mises à jour. Un seul message est renseigné à la fois.
+`notification` reste visible jusqu’à sa fermeture ou au changement de contexte.
+Après fermeture, rendre le focus au déclencheur avec `onDismiss`.
+
+Pendant une requête, utiliser `loading` avec un libellé précis. Les composants
+`Skeleton` sont décoratifs et restent fixes si les animations sont réduites.
+Réserver `empty` à une réponse réussie sans résultat. Pour `error`, fournir
+un message compréhensible sans détail technique et relancer la requête via
+`onRetry` en repassant à `loading`. Éviter de doubler cette alerte avec
+une notification.
