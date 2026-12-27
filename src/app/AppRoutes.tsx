@@ -1,7 +1,7 @@
-import { lazy, useContext } from 'react'
+import { lazy, useContext, useEffect, useState } from 'react'
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/api/client'
+import { api, onLogout } from '@/api/client'
 import { normalizeApiError } from '@/api/errors'
 import type { TicketResponse } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
@@ -130,7 +130,10 @@ function Protected({ route }: { route: (typeof routes)[number] }) {
 
 export function AppRoutes() {
   const profile = useContext(CurrentUser)
-  const { state } = useLocation()
+  const { state, key } = useLocation()
+  const [leavingKey, setLeavingKey] = useState<string>()
+  useEffect(() => onLogout(() => setLeavingKey(key)), [key])
+  if (leavingKey === key) return <Navigate replace to="/login" />
   return (
     <Routes>
       <Route path="/" element={<Roadmap />} />

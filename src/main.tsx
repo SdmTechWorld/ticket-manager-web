@@ -1,3 +1,4 @@
+import { LogoutButton } from '@/features/auth/LogoutButton'
 import { AppRoutes } from '@/app/AppRoutes'
 import { SessionProvider } from '@/features/auth/SessionProvider'
 import { Suspense } from 'react'
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
               {env.appName}
             </span>
             <ThemePicker />
+            <LogoutButton />
           </div>
         </header>
         <Suspense fallback={<main role="status">Chargement…</main>}>

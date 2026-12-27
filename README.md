@@ -25,6 +25,8 @@ en mémoire. La page attend la validation du profil par `GET /auth/me` avant
 d’ouvrir la destination interne autorisée, ou par défaut `/tickets` pour un
 client et `/dashboard` pour le personnel. Le serveur reste responsable des
 autorisations. Les écrans métier sont encore provisoires.
+Utiliser « Se déconnecter » dans l’en-tête pour quitter la session. Une
+expiration ou un rechargement sur une page privée impose une reconnexion.
 
 Depuis la connexion, choisir « Créer un compte » ou ouvrir `/register`.
 Après création du compte client, sélectionner « Se connecter ». En cas de

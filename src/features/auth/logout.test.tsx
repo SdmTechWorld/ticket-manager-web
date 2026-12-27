@@ -1,0 +1,133 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { afterEach, expect, test, vi } from 'vitest'
+import { api, getSessionUserId, setAccessToken } from '@/api/client'
+import { AppRoutes } from '@/app/AppRoutes'
+import { createQueryClient } from '@/app/queryClient'
+import { env } from '@/config/env'
+import { server } from '@/test/server'
+import { LogoutButton } from './LogoutButton'
+import { SessionProvider } from './SessionProvider'
+import { loadSession } from './session'
+
+const profile = {
+  id: crypto.randomUUID(),
+  name: 'Alice',
+  email: 'alice@example.org',
+  role: 'CUSTOMER',
+}
+afterEach(() => {
+  cleanup()
+  setAccessToken(null)
+  vi.useRealTimers()
+})
+
+async function connect(client: ReturnType<typeof createQueryClient>, seconds = 60) {
+  const exp = Math.floor(Date.now() / 1000) + seconds
+  const token = [
+    crypto.randomUUID(),
+    btoa(JSON.stringify({ sub: profile.id, exp })),
+    crypto.randomUUID(),
+  ].join('.')
+  server.use(http.get(env.apiBasePath + '/auth/me', () => HttpResponse.json(profile)))
+  await loadSession(client, token, new AbortController().signal)
+  client.setQueryData(['private'], 'privé')
+  client.getMutationCache().build(client, { mutationKey: ['private'] })
+}
+
+function mount(client: ReturnType<typeof createQueryClient>, path = '/tickets') {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '*',
+        element: (
+          <>
+            <LogoutButton />
+            <AppRoutes />
+          </>
+        ),
+      },
+    ],
+    { initialEntries: [path] },
+  )
+  const redirects: string[] = []
+  router.subscribe(({ location }) => {
+    if (location.pathname === '/login') {
+      expect(getSessionUserId()).toBeNull()
+      expect(client.getQueryData(['private'])).toBeUndefined()
+      expect(client.getMutationCache().getAll()).toHaveLength(0)
+      redirects.push(location.key)
+    }
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <SessionProvider>
+        <RouterProvider router={router} />
+      </SessionProvider>
+    </QueryClientProvider>,
+  )
+  return redirects
+}
+
+test('déconnexion au clavier même depuis une page publique', async () => {
+  const client = createQueryClient()
+  await connect(client)
+  const redirects = mount(client, '/403')
+  const user = userEvent.setup()
+  await user.tab()
+  expect(screen.getByRole('button', { name: 'Se déconnecter' })).toHaveFocus()
+  await user.keyboard('{Enter}')
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeVisible()
+  expect(redirects).toHaveLength(1)
+  server.use(
+    http.get(env.apiBasePath + '/tickets', ({ request }) =>
+      HttpResponse.json({ authorized: request.headers.has('Authorization') }),
+    ),
+  )
+  expect((await api.get('/tickets')).data.authorized).toBe(false)
+})
+
+test('une page privée rechargée sans jeton exige une connexion', async () => {
+  const redirects = mount(createQueryClient())
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeVisible()
+  expect(redirects).toHaveLength(1)
+})
+
+test('deux refus simultanés ne vident le cache et ne redirigent qu’une fois', async () => {
+  const client = createQueryClient()
+  await connect(client)
+  const clear = vi.spyOn(client, 'clear')
+  const redirects = mount(client)
+  server.use(http.get(env.apiBasePath + '/tickets', () => new HttpResponse(null, { status: 401 })))
+  await act(async () => {
+    const results = await Promise.allSettled([api.get('/tickets'), api.get('/tickets')])
+    expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected'])
+  })
+  expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeVisible()
+  expect(clear).toHaveBeenCalledTimes(1)
+  expect(redirects).toHaveLength(1)
+})
+
+test('expiration automatique à la date exp sans requête supplémentaire', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  const client = createQueryClient()
+  await connect(client, 60)
+  const redirects = mount(client)
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(59000)
+  })
+  expect(getSessionUserId()).toBe(profile.id)
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(redirects).toHaveLength(1)
+  expect(screen.getByRole('heading', { name: 'Connexion' })).toBeVisible()
+})
+
+test('refuse un jeton déjà expiré', async () => {
+  await expect(connect(createQueryClient(), -1)).rejects.toThrow('Session expirée')
+  expect(getSessionUserId()).toBeNull()
+})
