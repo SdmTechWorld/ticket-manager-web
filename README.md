@@ -54,7 +54,8 @@ const response = await api.get('/tickets', { params: { page: 0, size: 20 } })
 
 Par défaut, le navigateur appelle `/api/v1/tickets?page=0&size=20` sur
 l’origine du frontend. Vite relaie les requêtes sous `/api/` sans réécriture.
-Les routes protégées nécessitent un jeton, dont l’ajout est prévu en P3-03.
+Le client ajoute le jeton en mémoire aux seules opérations protégées du
+[contrat API](docs/API.md#session-et-erreurs).
 En production, configurer le proxy du serveur web pour conserver ce chemin.
 
 Exécuter `node --test tests/proxy.test.mjs` pour vérifier le transfert avec un

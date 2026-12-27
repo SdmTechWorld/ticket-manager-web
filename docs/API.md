@@ -38,6 +38,16 @@ jeton en mémoire et reconnecter après rechargement. Le serveur relit le rôle
 données devenues invisibles. Les restrictions graphiques complètent les
 contrôles du serveur.
 
+Après connexion, passer le jeton à `setAccessToken` depuis `@/api/client`.
+Appeler `setAccessToken(null)` à la déconnexion. Utiliser des chemins de
+ressource relatifs comme `/auth/me`, sans remplacer la base ni les en-têtes
+d’authentification. Maintenir `protectedRoutes` avec les opérations OpenAPI.
+
+Un 401 efface uniquement le jeton utilisé si celui-ci est encore actif.
+Un refus 403, une erreur de connexion ou une annulation via `signal` conserve
+la session. Les erreurs Axios sont propagées sans nouvelle tentative.
+La gestion du cache et des redirections à l’expiration relève de P4-05.
+
 ProblemDetail utilise application/problem+json. Traiter 400 et errors[]
 (field, message), 401 (session absente ou expirée), 403 (interdit), 404
 (inconnu ou caché), 409 (conflit) et 500 (message générique). Ne pas afficher
