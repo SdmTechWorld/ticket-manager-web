@@ -33,7 +33,7 @@ et Lucide les pictogrammes. Éviter de dupliquer les réponses dans un store.
 
 ## Livraison
 
-En développement, Vite transmettra /api au service Spring sur le port 8080.
+En développement, Vite transmet les requêtes sous `/api/` au service Spring sur le port 8080.
 En production, Nginx servira la SPA et relaiera /api vers Spring sur la
 même origine. Les liens directs doivent fonctionner sans transformer les
 erreurs API en HTML. Seul Spring accède à PostgreSQL. Les variables VITE_
