@@ -9,16 +9,29 @@ export type Profile = Required<Pick<CurrentUserResponse, 'id' | 'email' | 'name'
   Pick<CurrentUserResponse, 'createdAt'>
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
-export async function loadSession(client: QueryClient, token: string, signal: AbortSignal) {
+export async function loadSession(
+  client: QueryClient,
+  token: string,
+  signal: AbortSignal,
+  expiresIn?: number,
+) {
   signal.throwIfAborted()
-  const session = beginSession(token)
+
+  // Seul le serveur valide le JWT. Son sujet sert à contrôler la cohérence du profil.
+  const { sub, exp } = jwtDecode(token)
+  if (typeof sub !== 'string' || !uuid.test(sub)) throw new Error('Identifiant invalide')
+  const expiresAt = exp === undefined ? Date.now() + (expiresIn ?? 900) * 1000 : exp * 1000
+  if (
+    (exp !== undefined && typeof exp !== 'number') ||
+    !Number.isFinite(expiresAt) ||
+    expiresAt <= Date.now()
+  )
+    throw new Error('Session expirée')
+  const session = beginSession(token, expiresAt, () => client.clear())
   try {
-    // Seul le serveur valide le JWT. Son sujet sert à contrôler la cohérence du profil.
-    const { sub } = jwtDecode(token)
-    if (typeof sub !== 'string' || !uuid.test(sub)) throw new Error('Identifiant invalide')
     const { data, status } = await api.get<CurrentUserResponse>('/auth/me', { signal })
     signal.throwIfAborted()
-    if (!session.current()) throw new Error('Session remplacée')
+    if (!session.current() || Date.now() >= expiresAt) throw new Error('Session remplacée')
     const { id, name, email, role, createdAt } = data ?? {}
     if (
       status !== 200 ||

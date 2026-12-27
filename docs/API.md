@@ -42,7 +42,7 @@ Après connexion, `loadSession` demande le profil à `GET /auth/me`. Le serveur
 valide le JWT. Le client compare son sujet `sub` à l’UUID du profil et utilise
 uniquement le rôle renvoyé par le serveur. `useContext(CurrentUser)` expose le profil
 validé depuis le cache TanStack Query. Sans profil, masquer le contenu privé.
-Appeler `setAccessToken(null)` à la déconnexion. Utiliser des chemins de
+Appeler `logout()` depuis `@/api/client` à la déconnexion. Utiliser des chemins de
 ressource relatifs comme `/auth/me`, sans remplacer la base ni les en-têtes
 d’authentification. Maintenir `protectedRoutes` avec les opérations OpenAPI.
 
@@ -53,7 +53,10 @@ Dans un bloc `catch`, appeler `normalizeApiError(error)` de `@/api/errors`.
 Ignorer `null` (annulation). Afficher `message` et les messages de
 `fieldErrors.get("title")` comme texte pour le champ concerné. Le statut
 HTTP est disponible dans `status` ou vaut `null` sans réponse.
-La gestion du cache et des redirections à l’expiration relève de P4-05.
+La déconnexion, un 401 de la session active ou l’échéance `exp` du JWT
+effacent le jeton et le cache TanStack Query avant le retour à `/login`.
+Sans `exp`, le client utilise `expiresIn` en secondes ou, à défaut, 900 secondes.
+Le client vérifie aussi l’échéance au retour sur l’onglet et avant chaque requête.
 
 ProblemDetail utilise application/problem+json. Traiter 400 et errors[]
 (field, message), 401 (session absente ou expirée), 403 (interdit), 404

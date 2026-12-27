@@ -9,6 +9,29 @@ export const api = axios.create({
 let accessToken: string | null = null
 
 let sessionVersion = 0
+let deadline = Infinity
+let timer: ReturnType<typeof setTimeout> | undefined
+let clearCache: (() => void) | undefined
+const requestVersions = new WeakMap<object, number>()
+const logoutListeners = new Set<() => void>()
+
+export function onLogout(listener: () => void) {
+  logoutListeners.add(listener)
+  return () => {
+    logoutListeners.delete(listener)
+  }
+}
+
+export function logout() {
+  const active = userId !== null
+  setAccessToken(null)
+  if (active) logoutListeners.forEach((listener) => listener())
+}
+
+function checkExpiration() {
+  if (Date.now() >= deadline) logout()
+}
+
 let userId: string | null = null
 const listeners = new Set<() => void>()
 
@@ -29,14 +52,31 @@ function publishIdentity(id: string | null) {
 }
 
 export function setAccessToken(token: string | null) {
+  clearTimeout(timer)
+  window.removeEventListener('focus', checkExpiration)
+  document.removeEventListener('visibilitychange', checkExpiration)
+  deadline = Infinity
   sessionVersion++
   accessToken = token
+  clearCache?.()
+  clearCache = undefined
   publishIdentity(null)
 }
 
-export function beginSession(token: string) {
+export function beginSession(token: string, expiresAt: number, clear: () => void) {
   setAccessToken(token)
   const version = sessionVersion
+  deadline = expiresAt
+  clearCache = clear
+  function schedule() {
+    if (sessionVersion !== version) return
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) logout()
+    else timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647))
+  }
+  window.addEventListener('focus', checkExpiration)
+  document.addEventListener('visibilitychange', checkExpiration)
+  schedule()
   // Une réponse tardive ne doit jamais activer ou effacer une autre session.
   return {
     current: () => version === sessionVersion,
@@ -57,6 +97,7 @@ const protectedRoutes: Record<string, RegExp> = {
 
 api.interceptors.request.use(
   (config) => {
+    checkExpiration()
     config.headers.delete('Authorization')
     delete config.auth
     const path = '/' + (config.url ?? '').split(/[?#]/, 1)[0].replace(/^\//, '')
@@ -67,6 +108,7 @@ api.interceptors.request.use(
       route instanceof RegExp &&
       route.test(path)
     ) {
+      requestVersions.set(config, sessionVersion)
       config.headers.set('Authorization', 'Bearer ' + accessToken)
     }
     return config
@@ -86,9 +128,11 @@ api.interceptors.response.use(
       if (
         error.response?.status === 401 &&
         accessToken &&
+        error.config &&
+        requestVersions.get(error.config) === sessionVersion &&
         headers?.get('Authorization') === 'Bearer ' + accessToken
       ) {
-        setAccessToken(null)
+        logout()
       }
       headers?.delete('Authorization')
     }

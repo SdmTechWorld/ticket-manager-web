@@ -44,7 +44,7 @@ export function LoginPage() {
       }
       setChecking(true)
       try {
-        await loadSession(client, data.accessToken, pending.current.signal)
+        await loadSession(client, data.accessToken, pending.current.signal, data.expiresIn)
       } catch (cause) {
         if (!pending.current.signal.aborted) {
           const error = normalizeApiError(cause)
