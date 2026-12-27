@@ -28,7 +28,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 ## 4. [Authentification](specs/04-authentication.md)
 
-- [ ] P4-01 Créer la page de connexion
+- [x] P4-01 Créer la page de connexion
 - [ ] P4-02 Créer la page d’inscription
 - [ ] P4-03 Charger la session et le profil courant
 - [ ] P4-04 Protéger les routes selon le rôle

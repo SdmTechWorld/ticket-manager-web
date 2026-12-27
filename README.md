@@ -19,6 +19,11 @@ Ouvrir l’adresse affichée par Vite, généralement http://localhost:5173.
 Aucun secret ni fichier .env requis. Pour une machine cloud avec un dossier
 personnel en lecture seule, définir npm_config_cache dans un dossier accessible.
 
+Depuis le plan, sélectionner « Se connecter » ou ouvrir `/login`. La connexion
+nécessite une API active avec un compte existant. Après succès, le jeton reste
+en mémoire et la page affiche une confirmation. Le profil et les redirections
+par rôle sont prévus en P4-03 et P4-04.
+
 ## Configuration publique
 
 Sans fichier de configuration, le site utilise les valeurs suivantes.
