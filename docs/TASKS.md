@@ -16,7 +16,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P2-02 Implémenter les thèmes clair et sombre
 - [x] P2-03 Créer les champs de formulaire partagés
 - [x] P2-04 Créer tableaux, cartes, badges, dialogues et menus
-- [ ] P2-05 Créer notifications, squelettes et états vides ou en erreur
+- [x] P2-05 Créer notifications, squelettes et états vides ou en erreur
 
 ## 3. [Intégration API](specs/03-api-integration.md)
 
