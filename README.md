@@ -60,6 +60,35 @@ En production, configurer le proxy du serveur web pour conserver ce chemin.
 Exécuter `node --test tests/proxy.test.mjs` pour vérifier le transfert avec un
 serveur HTTP local temporaire, sans lancer Spring Boot.
 
+## Types OpenAPI
+
+Le [contrat versionné](openapi/ticket-manager.json) permet de travailler sans
+backend actif. Importer les types avec `import type` pour les appels Axios.
+
+```ts
+import { api } from '@/api/client'
+import type { TicketPage } from '@/api/generated'
+
+const response = await api.get<TicketPage>('/tickets')
+```
+
+Pour actualiser le contrat, démarrer
+[Spring Boot en profil local](https://github.com/SdmTechWorld/codex-api-demo#explore-the-local-api)
+puis exécuter à la racine du frontend sous Bash ou avec un shell POSIX.
+
+```sh
+curl -fsS http://localhost:8080/v3/api-docs -o openapi/ticket-manager.json &&
+  npx prettier --write openapi/ticket-manager.json &&
+  npm run api:generate &&
+  npm run api:check
+```
+
+Relire et versionner ensemble le JSON et `src/api/generated/`. Ne pas modifier
+les types à la main. `npm run api:check`, inclus dans les tests Node de
+`npm run verify`, régénère les fichiers dans un dossier temporaire et signale
+tout écart sans modifier la copie de travail. Ce contrôle compare les types
+au contrat versionné, sans interroger le serveur.
+
 ## Tailwind CSS et shadcn/ui
 
 Le plugin Vite de Tailwind CSS 4 compile `src/style.css` et analyse les classes
