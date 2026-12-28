@@ -1,3 +1,5 @@
+import { useTicketLocation } from './ticketLocation'
+import { useTicketDeletion, type TicketDeletion } from '@/features/tickets/useTicketDeletion'
 import { TicketDetailPage } from '@/features/tickets/TicketDetailPage'
 import { TicketFormPage } from '@/features/tickets/TicketFormPage'
 import { TicketListPage } from '@/features/tickets/TicketListPage'
@@ -64,7 +66,23 @@ function Page({ title }: { title: string }) {
   )
 }
 
-function TicketGate({ id, profile, edit }: { id: string; profile: Profile; edit: boolean }) {
+type TicketGateProps = { id: string; profile: Profile; edit: boolean }
+
+function TicketGate(props: TicketGateProps) {
+  const location = useTicketLocation()
+  const deletion = useTicketDeletion(props.profile.id, props.id)
+  if (deletion.isSuccess) return <Navigate replace to={location('/tickets')} />
+  if (deletion.status === 403 || deletion.status === 404)
+    return <Navigate replace to={'/' + deletion.status} />
+  return <TicketAccess {...props} deletion={deletion} />
+}
+
+function TicketAccess({
+  id,
+  profile,
+  edit,
+  deletion,
+}: TicketGateProps & { deletion: TicketDeletion }) {
   const keys = queryKeys(profile.id)
   const access = edit ? keys.ticketEdit(id) : keys.ticketView(id)
   const query = useQuery({
@@ -109,7 +127,7 @@ function TicketGate({ id, profile, edit }: { id: string; profile: Profile; edit:
     )
   return (
     <TicketDetailPage
-      canDelete={profile.role === 'ADMIN'}
+      deletion={profile.role === 'ADMIN' ? deletion : undefined}
       canEdit={profile.role !== 'CUSTOMER' || query.data.status === 'OPEN'}
       ticket={query.data}
       userId={profile.id}
@@ -127,7 +145,15 @@ function Protected({ route }: { route: (typeof routes)[number] }) {
   if (route.path === '/tickets') return <TicketListPage userId={profile.id} />
   if (route.path === '/tickets/new') return <TicketFormPage key={profile.id} userId={profile.id} />
   if (route.path === '/profile') return <ProfilePage profile={profile} />
-  if (id) return <TicketGate id={id} profile={profile} edit={route.path.endsWith('/edit')} />
+  if (id)
+    return (
+      <TicketGate
+        key={[profile.id, profile.role, id, route.path].join('/')}
+        id={id}
+        profile={profile}
+        edit={route.path.endsWith('/edit')}
+      />
+    )
   return <Page title={route.title} />
 }
 

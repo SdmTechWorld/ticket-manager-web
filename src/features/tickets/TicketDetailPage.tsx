@@ -1,3 +1,4 @@
+import type { TicketDeletion } from './useTicketDeletion'
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useTicketLocation } from '@/app/ticketLocation'
@@ -24,10 +25,10 @@ export function TicketDetailPage({
   ticket,
   userId,
   canEdit,
-  canDelete,
+  deletion,
 }: {
   canEdit: boolean
-  canDelete: boolean
+  deletion?: TicketDeletion
   ticket: TicketResponse
   userId: string
 }) {
@@ -61,13 +62,13 @@ export function TicketDetailPage({
                   <Link to={location('/tickets/' + ticket.id + '/edit')}>Modifier le ticket</Link>
                 </Button>
               )}
-              {canDelete && ticket.id && (
+              {deletion && ticket.id && (
                 <Suspense fallback={null}>
                   <DeleteTicketDialog
                     key={ticket.id}
                     id={ticket.id}
                     title={title}
-                    userId={userId}
+                    deletion={deletion}
                   />
                 </Suspense>
               )}

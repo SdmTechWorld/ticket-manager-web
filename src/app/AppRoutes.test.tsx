@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, useLocation } from 'react-router-dom'
@@ -643,4 +643,47 @@ test.each([
   await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
   expect(await screen.findByRole('heading', { name: title })).toBeVisible()
   expect(screen.queryByText('Panne VPN')).toBeNull()
+})
+
+test('revient à la liste si le contrôle au retour sur l’onglet termine avant le DELETE', async () => {
+  const user = userEvent.setup()
+  let finishDelete!: () => void
+  let finishGet!: () => void
+  const deleting = new Promise<void>((resolve) => {
+    finishDelete = resolve
+  })
+  const checking = new Promise<void>((resolve) => {
+    finishGet = resolve
+  })
+  let reads = 0
+  server.use(
+    http.get(env.apiBasePath + detail, async () => {
+      const count = ++reads
+      if (count > 1) await checking
+      return HttpResponse.json({ id: ticket, title: 'VPN ' + count })
+    }),
+    http.delete(env.apiBasePath + detail, async () => {
+      await deleting
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  visit(detail + filters, 'ADMIN')
+  await user.click(
+    await screen.findByRole('button', { name: 'Supprimer le ticket' }, { timeout: 5000 }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+  try {
+    await act(async () => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    expect(await screen.findByText('Vérification de l’accès…')).toBeVisible()
+    finishGet()
+    expect(await screen.findByText('VPN 2', { selector: 'h1' })).toBeInTheDocument()
+  } finally {
+    focusManager.setFocused(undefined)
+    finishGet()
+    finishDelete()
+  }
+  expect(await screen.findByText('/tickets' + filters)).toBeVisible()
 })
