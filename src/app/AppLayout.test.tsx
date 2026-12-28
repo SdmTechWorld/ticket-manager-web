@@ -76,7 +76,7 @@ test('les visiteurs ne voient aucune action privée', () => {
   setup(null)
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Nouveau ticket' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Menu du compte/ })).not.toBeInTheDocument()
 })
 
 test.each([
