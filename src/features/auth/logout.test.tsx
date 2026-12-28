@@ -9,7 +9,7 @@ import { AppRoutes } from '@/app/AppRoutes'
 import { createQueryClient } from '@/app/queryClient'
 import { env } from '@/config/env'
 import { server } from '@/test/server'
-import { LogoutButton } from './LogoutButton'
+import AccountMenu from './AccountMenu'
 import { SessionProvider } from './SessionProvider'
 import { loadSession } from './session'
 
@@ -45,7 +45,7 @@ function mount(client: ReturnType<typeof createQueryClient>, path = '/tickets') 
         path: '*',
         element: (
           <>
-            <LogoutButton />
+            <AccountMenu />
             <AppRoutes />
           </>
         ),
@@ -78,7 +78,9 @@ test('déconnexion au clavier même depuis une page publique', async () => {
   const redirects = mount(client, '/403')
   const user = userEvent.setup()
   await user.tab()
-  expect(screen.getByRole('button', { name: 'Se déconnecter' })).toHaveFocus()
+  expect(screen.getByRole('button', { name: /Menu du compte/ })).toHaveFocus()
+  await user.keyboard('{Enter}{ArrowDown}')
+  expect(screen.getByRole('menuitem', { name: 'Se déconnecter' })).toHaveFocus()
   await user.keyboard('{Enter}')
   expect(await screen.findByRole('heading', { name: 'Connexion' })).toBeVisible()
   expect(redirects).toHaveLength(1)

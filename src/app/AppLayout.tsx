@@ -1,14 +1,15 @@
 import { Menu, Plus, X } from 'lucide-react'
-import { Suspense, useContext, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useContext, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ThemePicker } from '@/components/theme-picker'
 import { Button } from '@/components/ui/button'
 import { env } from '@/config/env'
-import { LogoutButton } from '@/features/auth/LogoutButton'
 import { CurrentUser } from '@/features/auth/SessionProvider'
 
 import type { Profile } from '@/features/auth/session'
 import { routes } from './routes'
+
+const AccountMenu = lazy(() => import('@/features/auth/AccountMenu'))
 
 function Sidebar({ role, focusContent }: { role: Profile['role']; focusContent: () => void }) {
   const [open, setOpen] = useState(false)
@@ -102,7 +103,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
             {env.appName}
           </span>
           <ThemePicker />
-          <LogoutButton />
+          {profile && (
+            <Suspense fallback={<span className="size-11 shrink-0" aria-hidden />}>
+              <AccountMenu />
+            </Suspense>
+          )}
         </div>
       </header>
       <div className={workspace ? 'workspace' : undefined}>
