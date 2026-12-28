@@ -1,5 +1,5 @@
 import type { TicketDeletion } from './useTicketDeletion'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTicketLocation } from '@/app/ticketLocation'
 import { Button } from '@/components/ui/button'
@@ -25,9 +25,11 @@ export function TicketDetailPage({
   ticket,
   userId,
   canEdit,
+  assignment,
   deletion,
 }: {
   canEdit: boolean
+  assignment?: ReactNode
   deletion?: TicketDeletion
   ticket: TicketResponse
   userId: string
@@ -94,6 +96,7 @@ export function TicketDetailPage({
               <dd>{ticket.assignedTo === null ? 'Non affecté' : account(ticket.assignedTo)}</dd>
             </div>
           </dl>
+          {assignment}
           <div className="p-5 sm:p-7">
             <h2 className="mb-3 text-lg font-semibold">Description</h2>
             <p className="leading-relaxed whitespace-pre-wrap">{description}</p>
