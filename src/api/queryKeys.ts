@@ -4,7 +4,7 @@ export function queryKeys(userId: string) {
   const root = ['user', userId] as const
   const ticketLists = [...root, 'tickets', 'list'] as const
   const userLists = [...root, 'users', 'list'] as const
-  const ticket = (id: string) => [...root, 'tickets', 'detail', id] as const
+  const ticket = (id: string) => [...root, 'tickets', 'detail', id.toLowerCase()] as const
 
   return {
     root,
@@ -13,6 +13,8 @@ export function queryKeys(userId: string) {
     ticketLists,
     tickets: (params: ListData['query'] = {}) => [...ticketLists, { ...params }] as const,
     ticket,
+    ticketView: (id: string) => [...ticket(id), 'view'] as const,
+    ticketEdit: (id: string) => [...ticket(id), 'edit'] as const,
     comments: (id: string, params: List1Data['query'] = {}) =>
       [...ticket(id), 'comments', { ...params }] as const,
     userLists,

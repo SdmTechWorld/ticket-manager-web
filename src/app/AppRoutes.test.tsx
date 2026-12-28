@@ -514,3 +514,40 @@ test('conserve les corrections après une erreur de validation du PUT', async ()
   expect(description).toHaveValue('Panne réseau')
   expect(description).not.toHaveAttribute('readonly')
 })
+
+test('actualise le détail ouvert avant la fin du PUT', async () => {
+  const user = userEvent.setup()
+  const data = {
+    id: ticket,
+    title: 'Wifi',
+    description: 'Panne',
+    status: 'OPEN',
+    createdBy: account.id,
+  }
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  server.use(
+    http.get(env.apiBasePath + detail, () => HttpResponse.json(data)),
+    http.put(env.apiBasePath + detail, async ({ request }) => {
+      const changes = await request.json()
+      await pending
+      Object.assign(data, changes)
+      return HttpResponse.json(data)
+    }),
+  )
+  visit(detail + '/edit' + filters, 'CUSTOMER')
+  await user.type(await screen.findByDisplayValue('Wifi'), ' invité')
+  await user.type(screen.getByDisplayValue('Panne'), ' réseau')
+  await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+  try {
+    await user.click(screen.getByRole('link', { name: 'Retour au ticket' }))
+    expect(await screen.findByRole('heading', { name: 'Wifi' })).toBeVisible()
+  } finally {
+    release()
+  }
+  expect(await screen.findByRole('heading', { name: 'Wifi invité' })).toBeVisible()
+  expect(screen.getByText('Panne réseau')).toBeVisible()
+  expect(screen.getByText(detail + filters)).toBeVisible()
+})

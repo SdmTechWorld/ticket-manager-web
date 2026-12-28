@@ -76,8 +76,12 @@ export function TicketFormPage({
     mutationFn: (values: CreateTicketRequest) =>
       ticket ? updateTicket(ticket.id, values) : createTicket(values),
     onSuccess() {
-      if (ticket)
-        void client.invalidateQueries({ queryKey: keys.ticket(ticket.id), refetchType: 'none' })
+      if (ticket) {
+        const detail = { queryKey: keys.ticketView(ticket.id) }
+        // Un premier GET lancé avant la fin du PUT peut encore renvoyer l’ancienne version.
+        void client.cancelQueries(detail)
+        void client.invalidateQueries(detail)
+      }
       void client.invalidateQueries({ queryKey: keys.ticketLists })
       void client.invalidateQueries({ queryKey: keys.dashboard })
     },

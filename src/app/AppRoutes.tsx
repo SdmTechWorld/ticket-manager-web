@@ -65,8 +65,10 @@ function Page({ title }: { title: string }) {
 }
 
 function TicketGate({ id, profile, edit }: { id: string; profile: Profile; edit: boolean }) {
+  const keys = queryKeys(profile.id)
+  const access = edit ? keys.ticketEdit(id) : keys.ticketView(id)
   const query = useQuery({
-    queryKey: [...queryKeys(profile.id).ticket(id), 'access', profile.role, edit],
+    queryKey: [...access, profile.role],
     staleTime: 0,
     refetchOnWindowFocus: !edit,
     refetchOnReconnect: !edit,
