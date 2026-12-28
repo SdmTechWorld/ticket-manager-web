@@ -1,3 +1,4 @@
+import { Breadcrumbs } from './Breadcrumbs'
 import { routes } from './routes'
 import { lazy, useContext, useEffect, useState } from 'react'
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
@@ -39,6 +40,7 @@ function Page({ title, code }: { title: string; code?: number }) {
   return (
     <div>
       <title>{title + ' · ' + env.appName}</title>
+      {!code && <Breadcrumbs title={title} />}
       <Card className={profile ? 'p-6 sm:p-10' : 'mx-auto max-w-xl p-6 sm:p-10'}>
         {code && <span className="font-mono text-sm text-muted-foreground">{code}</span>}
         <h1>{title}</h1>

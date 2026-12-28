@@ -42,6 +42,12 @@ Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
+Dans les pages de tickets, le fil d’Ariane et les liens de retour conservent
+les paramètres et l’ancre de la liste. Pour ouvrir un détail depuis la liste,
+utiliser `const ticketLocation = useTicketLocation()` de `@/app/ticketLocation`
+puis `<Link to={ticketLocation("/tickets/" + id)}>`. Un lien direct sans
+paramètres revient à `/tickets`.
+
 ## Configuration publique
 
 Sans fichier de configuration, le site utilise les valeurs suivantes.
