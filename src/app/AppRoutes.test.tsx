@@ -1,9 +1,10 @@
 import userEvent from '@testing-library/user-event'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, expect, test } from 'vitest'
+import { queryKeys } from '@/api/queryKeys'
 import { env } from '@/config/env'
 import { CurrentUser } from '@/features/auth/SessionProvider'
 import type { Profile } from '@/features/auth/session'
@@ -550,4 +551,139 @@ test('actualise le détail ouvert avant la fin du PUT', async () => {
   expect(await screen.findByRole('heading', { name: 'Wifi invité' })).toBeVisible()
   expect(screen.getByText('Panne réseau')).toBeVisible()
   expect(screen.getByText(detail + filters)).toBeVisible()
+})
+
+function mockTicket() {
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({ id: ticket, title: 'Panne VPN', createdBy: account.id, status: 'OPEN' }),
+    ),
+  )
+}
+
+test.each(['AGENT', 'CUSTOMER'] as const)('masque la suppression pour %s', async (role) => {
+  mockTicket()
+  visit(detail, role)
+  expect(await screen.findByRole('heading', { name: 'Panne VPN' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Supprimer/ })).toBeNull()
+})
+
+test('annule sans DELETE puis confirme une seule fois et purge le ticket et ses commentaires après 204', async () => {
+  const client = createQueryClient()
+  const keys = queryKeys(account.id)
+  const other = keys.comments(crypto.randomUUID())
+  client.setQueryData(other, 'autre')
+  client.setQueryData(keys.comments(ticket), 'privé')
+  client.setQueryData(keys.comments(ticket, { page: 2 }), 'suite')
+  client.setQueryData(keys.dashboard, {})
+  const user = userEvent.setup()
+  let calls = 0
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  mockTicket()
+  server.use(
+    http.delete(env.apiBasePath + detail, async () => {
+      calls++
+      await pending
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  visit(detail + filters, 'ADMIN', undefined, client)
+  const trigger = await screen.findByRole(
+    'button',
+    { name: 'Supprimer le ticket' },
+    { timeout: 5000 },
+  )
+  await user.click(trigger)
+  expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/tous ses commentaires/)
+  await user.click(screen.getByRole('button', { name: 'Annuler' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(calls).toBe(0)
+  await user.click(trigger)
+  try {
+    await user.dblClick(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+    expect(screen.getByRole('button', { name: /Suppression en cours/ })).toBeDisabled()
+    expect(client.getQueryData(keys.comments(ticket))).toBe('privé')
+  } finally {
+    release()
+  }
+  expect(await screen.findByText('/tickets' + filters)).toBeVisible()
+  expect(calls).toBe(1)
+  expect(client.getQueriesData({ queryKey: keys.ticket(ticket) })).toHaveLength(0)
+  expect(client.getQueryData(other)).toBe('autre')
+  expect(client.getQueryData(keys.dashboard)).toBeUndefined()
+})
+
+test.each([200, 500])('ne confirme pas une suppression après HTTP %i', async (status) => {
+  const user = userEvent.setup()
+  mockTicket()
+  const client = createQueryClient()
+  const comments = queryKeys(account.id).comments(ticket)
+  client.setQueryData(comments, 'discussion')
+  server.use(http.delete(env.apiBasePath + detail, () => new HttpResponse(null, { status })))
+  visit(detail, 'ADMIN', undefined, client)
+  await user.click(await screen.findByRole('button', { name: 'Supprimer le ticket' }))
+  await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Annuler' })).toBeEnabled()
+  expect(client.getQueryData(comments)).toBe('discussion')
+})
+
+test.each([
+  [403, 'Accès interdit'],
+  [404, 'Page introuvable'],
+] as const)('masque le ticket après refus de suppression %i', async (status, title) => {
+  const user = userEvent.setup()
+  mockTicket()
+  server.use(http.delete(env.apiBasePath + detail, () => new HttpResponse(null, { status })))
+  visit(detail, 'ADMIN')
+  await user.click(await screen.findByRole('button', { name: 'Supprimer le ticket' }))
+  await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+  expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+  expect(screen.queryByText('Panne VPN')).toBeNull()
+})
+
+test('revient à la liste si le contrôle au retour sur l’onglet termine avant le DELETE', async () => {
+  const user = userEvent.setup()
+  let finishDelete!: () => void
+  let finishGet!: () => void
+  const deleting = new Promise<void>((resolve) => {
+    finishDelete = resolve
+  })
+  const checking = new Promise<void>((resolve) => {
+    finishGet = resolve
+  })
+  let reads = 0
+  server.use(
+    http.get(env.apiBasePath + detail, async () => {
+      const count = ++reads
+      if (count > 1) await checking
+      return HttpResponse.json({ id: ticket, title: 'VPN ' + count })
+    }),
+    http.delete(env.apiBasePath + detail, async () => {
+      await deleting
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  visit(detail + filters, 'ADMIN')
+  await user.click(
+    await screen.findByRole('button', { name: 'Supprimer le ticket' }, { timeout: 5000 }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Supprimer définitivement' }))
+  try {
+    await act(async () => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    expect(await screen.findByText('Vérification de l’accès…')).toBeVisible()
+    finishGet()
+    expect(await screen.findByText('VPN 2', { selector: 'h1' })).toBeInTheDocument()
+  } finally {
+    focusManager.setFocused(undefined)
+    finishGet()
+    finishDelete()
+  }
+  expect(await screen.findByText('/tickets' + filters)).toBeVisible()
 })

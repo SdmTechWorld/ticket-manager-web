@@ -4,11 +4,19 @@ import { Button } from './button'
 
 type DialogProps = ComponentProps<typeof Modal.Root> & {
   trigger: ReactElement
+  closeDisabled?: boolean
   title: string
   description: string
 }
 
-export function Dialog({ trigger, title, description, children, ...props }: DialogProps) {
+export function Dialog({
+  trigger,
+  title,
+  description,
+  children,
+  closeDisabled,
+  ...props
+}: DialogProps) {
   return (
     <Modal.Root {...props}>
       <Modal.Trigger asChild>{trigger}</Modal.Trigger>
@@ -18,7 +26,7 @@ export function Dialog({ trigger, title, description, children, ...props }: Dial
           <div className="flex items-center justify-between gap-3">
             <Modal.Title className="min-w-0 text-xl font-bold wrap-anywhere">{title}</Modal.Title>
             <Modal.Close asChild>
-              <Button type="button" variant="secondary">
+              <Button type="button" disabled={closeDisabled} variant="secondary">
                 Fermer
               </Button>
             </Modal.Close>

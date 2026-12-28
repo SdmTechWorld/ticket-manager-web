@@ -42,6 +42,8 @@ Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
+Seul un administrateur peut supprimer un ticket depuis son détail. Le dialogue rappelle que la suppression inclut les commentaires. Après confirmation et réponse `204`, la liste se rouvre avec ses paramètres.
+
 Depuis le détail, « Modifier le ticket » ouvre `/tickets/:id/edit`. Le client peut modifier ses tickets ouverts. Les agents et administrateurs peuvent intervenir quel que soit le statut. Seuls le titre et la description sont envoyés par `PUT`.
 
 La page `/tickets/:id` affiche la description en texte brut et les dates en UTC. Une nouvelle vérification de l’accès masque le contenu précédent. Un refus 403 ou 404 affiche « Page introuvable ».
