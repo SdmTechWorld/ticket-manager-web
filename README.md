@@ -42,6 +42,8 @@ Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
+La page `/tickets` présente les résultats de `GET /tickets` en tableau ou en cartes sur mobile. Les dates de création sont en UTC. L’affectation indique « Vous », « Non affecté » ou l’identifiant de l’agent fourni par l’API.
+
 Dans les pages de tickets, le fil d’Ariane et les liens de retour conservent
 les paramètres et l’ancre de la liste. Pour ouvrir un détail depuis la liste,
 utiliser `const ticketLocation = useTicketLocation()` de `@/app/ticketLocation`

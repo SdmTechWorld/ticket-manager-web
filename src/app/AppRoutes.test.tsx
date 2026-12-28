@@ -1,10 +1,9 @@
 import userEvent from '@testing-library/user-event'
-import { useTicketLocation } from './ticketLocation'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { Link, MemoryRouter, useLocation } from 'react-router-dom'
-import { expect, test } from 'vitest'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { beforeEach, expect, test } from 'vitest'
 import { env } from '@/config/env'
 import { CurrentUser } from '@/features/auth/SessionProvider'
 import type { Profile } from '@/features/auth/session'
@@ -141,14 +140,16 @@ test.each([
 
 const filters = '?q=acc%C3%A8s+VPN%26wifi&status=OPEN&sort=title%2Casc&page=3&size=20#liste'
 
-function TicketLink() {
-  const ticketLocation = useTicketLocation()
-  return <Link to={ticketLocation(detail)}>Ouvrir le ticket</Link>
-}
+beforeEach(() => {
+  server.use(http.get(env.apiBasePath + '/tickets', () => HttpResponse.json({ items: [] })))
+})
 
 test('revient du détail à la liste en conservant exactement les paramètres et l’ancre', async () => {
   const user = userEvent.setup()
   server.use(
+    http.get(env.apiBasePath + '/tickets', () =>
+      HttpResponse.json({ items: [{ id: ticket, title: 'Ouvrir le ticket' }] }),
+    ),
     http.get(env.apiBasePath + detail, () =>
       HttpResponse.json({ id: ticket, createdBy: account.id }),
     ),
@@ -157,14 +158,13 @@ test('revient du détail à la liste en conservant exactement les paramètres et
     <QueryClientProvider client={createQueryClient()}>
       <CurrentUser.Provider value={{ ...account, role: 'CUSTOMER' }}>
         <MemoryRouter initialEntries={['/tickets' + filters]}>
-          <TicketLink />
           <AppRoutes />
           <Location />
         </MemoryRouter>
       </CurrentUser.Provider>
     </QueryClientProvider>,
   )
-  await user.click(screen.getByRole('link', { name: 'Ouvrir le ticket' }))
+  await user.click(await screen.findByRole('link', { name: /Ouvrir le ticket/ }, { timeout: 5000 }))
   const back = await screen.findByRole('link', { name: 'Retour aux tickets' })
   expect(
     screen.getByRole('navigation', { name: 'Fil d’Ariane' }).querySelector('[aria-current="page"]'),

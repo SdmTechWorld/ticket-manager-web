@@ -38,7 +38,7 @@ async function connect(client: ReturnType<typeof createQueryClient>, seconds = 6
   client.getMutationCache().build(client, { mutationKey: ['private'] })
 }
 
-function mount(client: ReturnType<typeof createQueryClient>, path = '/tickets') {
+function mount(client: ReturnType<typeof createQueryClient>, path = '/profile') {
   const router = createMemoryRouter(
     [
       {

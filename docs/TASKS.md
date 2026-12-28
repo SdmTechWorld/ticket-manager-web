@@ -44,7 +44,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 ## 6. [Gestion des tickets](specs/06-ticket-management.md)
 
-- [ ] P6-01 Afficher la liste des tickets
+- [x] P6-01 Afficher la liste des tickets
 - [ ] P6-02 Créer un ticket
 - [ ] P6-03 Afficher le détail d’un ticket
 - [ ] P6-04 Modifier les informations d’un ticket
