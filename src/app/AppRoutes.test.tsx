@@ -262,3 +262,81 @@ test('une adresse inconnue propose un retour public sans profil', () => {
   expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/')
   expect(screen.queryByText(account.email)).not.toBeInTheDocument()
 })
+
+test.each([
+  ['CUSTOMER', 'MEDIUM'],
+  ['AGENT', 'HIGH'],
+  ['ADMIN', 'CRITICAL'],
+] as const)('crée un ticket pour %s puis ouvre son détail', async (role, priority) => {
+  const user = userEvent.setup()
+  let body: unknown
+  const created = { id: ticket, status: 'OPEN', createdBy: account.id }
+  server.use(
+    http.post(env.apiBasePath + '/tickets', async ({ request }) => {
+      body = await request.json()
+      return HttpResponse.json(created, { status: 201 })
+    }),
+    http.get(env.apiBasePath + detail, () => HttpResponse.json(created)),
+  )
+  visit('/tickets/new?page=2#liste', role)
+  await user.type(screen.getByRole('textbox', { name: 'Titre' }), ' Wifi ')
+  await user.type(screen.getByRole('textbox', { name: 'Description' }), ' En panne ')
+  if (priority !== 'MEDIUM') await user.selectOptions(screen.getByRole('combobox'), priority)
+  screen.getByRole('button', { name: 'Créer le ticket' }).focus()
+  await user.keyboard('{Enter}')
+  expect(await screen.findByText(detail + '?page=2#liste')).toBeVisible()
+  expect(body).toStrictEqual({
+    title: 'Wifi',
+    description: 'En panne',
+    ...(priority === 'MEDIUM' ? {} : { priority }),
+  })
+})
+
+test('valide les longueurs en points de code et conserve la saisie après un refus', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.post(env.apiBasePath + '/tickets', () =>
+      HttpResponse.json({ errors: [{ field: 'title', message: 'Titre refusé' }] }, { status: 400 }),
+    ),
+  )
+  visit('/tickets/new', 'CUSTOMER')
+  const title = screen.getByRole('textbox', { name: 'Titre' })
+  const submit = screen.getByRole('button', { name: 'Créer le ticket' })
+  await user.click(title)
+  await user.paste('😀'.repeat(151))
+  await user.click(submit)
+  expect(await screen.findByText(/Limitez la saisie à 150/)).toBeVisible()
+  expect(screen.getByText('Ce champ est obligatoire.')).toBeVisible()
+  await user.clear(title)
+  await user.paste('😀'.repeat(150))
+  const description = screen.getByRole('textbox', { name: 'Description' })
+  await user.click(description)
+  await user.paste('a'.repeat(5001))
+  await user.click(submit)
+  expect(await screen.findByText(/Limitez la saisie à 5000/)).toBeVisible()
+  await user.clear(description)
+  await user.type(description, 'Panne')
+  await user.click(submit)
+  expect(await screen.findByText('Titre refusé')).toBeVisible()
+  expect(description).toHaveValue('Panne')
+  expect(submit).toBeEnabled()
+})
+
+test.each([
+  [200, 'OPEN', ticket],
+  [201, 'CLOSED', ticket],
+  [201, 'OPEN', '../profile'],
+] as const)('refuse une confirmation incohérente %i %s %s', async (status, state, id) => {
+  server.use(
+    http.post(env.apiBasePath + '/tickets', () =>
+      HttpResponse.json({ id, status: state }, { status }),
+    ),
+  )
+  visit('/tickets/new', 'CUSTOMER')
+  const user = userEvent.setup()
+  await user.type(screen.getByRole('textbox', { name: 'Titre' }), 'Wifi')
+  await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Panne')
+  await user.click(screen.getByRole('button', { name: 'Créer le ticket' }))
+  expect(await screen.findByText(/Création non confirmée/)).toBeVisible()
+  expect(screen.getByText('/tickets/new')).toBeVisible()
+})

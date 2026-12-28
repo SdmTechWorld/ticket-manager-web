@@ -1,3 +1,4 @@
+import { CreateTicketPage } from '@/features/tickets/CreateTicketPage'
 import { TicketListPage } from '@/features/tickets/TicketListPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ErrorPage } from './ErrorPage'
@@ -112,6 +113,8 @@ function Protected({ route }: { route: (typeof routes)[number] }) {
   if (!profile) return <Navigate replace to="/login" state={{ from: pathname + search + hash }} />
   if (!route.roles.includes(profile.role)) return <Navigate replace to="/403" />
   if (route.path === '/tickets') return <TicketListPage userId={profile.id} />
+  if (route.path === '/tickets/new')
+    return <CreateTicketPage key={profile.id} userId={profile.id} />
   if (route.path === '/profile') return <ProfilePage profile={profile} />
   if (id)
     return (
