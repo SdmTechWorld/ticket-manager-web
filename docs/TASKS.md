@@ -46,7 +46,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 - [x] P6-01 Afficher la liste des tickets
 - [x] P6-02 Créer un ticket
-- [ ] P6-03 Afficher le détail d’un ticket
+- [x] P6-03 Afficher le détail d’un ticket
 - [ ] P6-04 Modifier les informations d’un ticket
 - [ ] P6-05 Supprimer avec confirmation
 

@@ -42,6 +42,8 @@ Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
+La page `/tickets/:id` affiche la description en texte brut et les dates en UTC. Une nouvelle vérification de l’accès masque le contenu précédent. Un refus 403 ou 404 affiche « Page introuvable ».
+
 Sur `/tickets/new`, le titre et la description sont obligatoires. La priorité moyenne est appliquée par le serveur. Après confirmation de la création, le détail du ticket s’ouvre avec les paramètres de la liste.
 
 La page `/tickets` présente les résultats de `GET /tickets` en tableau ou en cartes sur mobile. Les dates de création sont en UTC. L’affectation indique « Vous », « Non affecté » ou l’identifiant de l’agent fourni par l’API.

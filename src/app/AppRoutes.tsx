@@ -1,3 +1,4 @@
+import { TicketDetailPage } from '@/features/tickets/TicketDetailPage'
 import { CreateTicketPage } from '@/features/tickets/CreateTicketPage'
 import { TicketListPage } from '@/features/tickets/TicketListPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
@@ -82,17 +83,20 @@ function TicketGate({
       const { data } = await api.get<TicketResponse>('/tickets/' + id, { signal })
       if (typeof data?.id !== 'string' || data.id.toLowerCase() !== id.toLowerCase()) return 404
       if (profile.role === 'CUSTOMER') {
-        if (data.createdBy !== profile.id) return 404
+        if (
+          typeof data.createdBy !== 'string' ||
+          data.createdBy.toLowerCase() !== profile.id.toLowerCase()
+        )
+          return 404
         if (edit && data.status !== 'OPEN') return 403
       }
-      return 200
+      return data
     },
   })
   if (query.isPending || query.isFetching) return <div role="status">Vérification de l’accès…</div>
-  const status = query.isError ? normalizeApiError(query.error)?.status : query.data
-  if (status === 404 || (query.isError && status === 403)) return <ErrorView code={404} />
-  if (status === 403) return <Navigate replace to="/403" />
-  if (status !== 200)
+  if (query.isError) {
+    const status = normalizeApiError(query.error)?.status
+    if (status === 403 || status === 404) return <ErrorView code={404} />
     return (
       <div>
         <Feedback
@@ -102,7 +106,11 @@ function TicketGate({
         />
       </div>
     )
-  return <Page title={title} />
+  }
+  if (query.data === 404) return <ErrorView code={404} />
+  if (query.data === 403) return <Navigate replace to="/403" />
+  if (edit) return <Page title={title} />
+  return <TicketDetailPage ticket={query.data} userId={profile.id} />
 }
 
 function Protected({ route }: { route: (typeof routes)[number] }) {

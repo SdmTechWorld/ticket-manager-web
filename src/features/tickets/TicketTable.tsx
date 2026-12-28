@@ -2,13 +2,11 @@ import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tan
 import { Link } from 'react-router-dom'
 import type { TicketResponse } from '@/api/generated/types.gen'
 import { useTicketLocation } from '@/app/ticketLocation'
-import { Badge } from '@/components/ui/badge'
+import { TicketStatus, TicketPriority } from './TicketBadges'
 import { Table } from '@/components/ui/table'
 import './tickets.css'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
-const statuses = { OPEN: 'Ouvert', IN_PROGRESS: 'En cours', RESOLVED: 'Résolu', CLOSED: 'Clôturé' }
-const priorities = { LOW: 'Basse', MEDIUM: 'Moyenne', HIGH: 'Haute', CRITICAL: 'Critique' }
 function TicketTitle({ ticket }: { ticket: TicketResponse }) {
   const location = useTicketLocation()
   const title =
@@ -45,32 +43,12 @@ export default function TicketTable({
     {
       accessorKey: 'status',
       header: 'Statut',
-      cell: ({ row }) => {
-        const status = row.original.status
-        if (typeof status !== 'string' || !Object.hasOwn(statuses, status)) return 'Inconnu'
-        return (
-          <Badge
-            tone={status === 'RESOLVED' ? 'success' : status === 'CLOSED' ? 'neutral' : 'info'}
-          >
-            {statuses[status]}
-          </Badge>
-        )
-      },
+      cell: ({ row }) => <TicketStatus status={row.original.status} />,
     },
     {
       accessorKey: 'priority',
       header: 'Priorité',
-      cell: ({ row }) => {
-        const priority = row.original.priority
-        if (typeof priority !== 'string' || !Object.hasOwn(priorities, priority)) return 'Inconnue'
-        return (
-          <Badge
-            tone={priority === 'CRITICAL' ? 'danger' : priority === 'HIGH' ? 'warning' : 'neutral'}
-          >
-            {priorities[priority]}
-          </Badge>
-        )
-      },
+      cell: ({ row }) => <TicketPriority priority={row.original.priority} />,
     },
     {
       accessorKey: 'createdAt',
