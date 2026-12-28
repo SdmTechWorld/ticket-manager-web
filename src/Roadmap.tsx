@@ -80,7 +80,7 @@ export default function Roadmap() {
   const [index, select] = useState(0)
   const phase = phases[index]
   return (
-    <main>
+    <div>
       <title>{'Plan de développement · ' + env.appName}</title>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -169,6 +169,6 @@ export default function Roadmap() {
           ))}
         </Card>
       </div>
-    </main>
+    </div>
   )
 }
