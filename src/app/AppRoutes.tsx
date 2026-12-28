@@ -109,6 +109,7 @@ function TicketGate({ id, profile, edit }: { id: string; profile: Profile; edit:
     )
   return (
     <TicketDetailPage
+      canDelete={profile.role === 'ADMIN'}
       canEdit={profile.role !== 'CUSTOMER' || query.data.status === 'OPEN'}
       ticket={query.data}
       userId={profile.id}

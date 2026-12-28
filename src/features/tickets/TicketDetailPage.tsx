@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useTicketLocation } from '@/app/ticketLocation'
 import { Button } from '@/components/ui/button'
@@ -6,6 +7,8 @@ import { Breadcrumbs } from '@/app/Breadcrumbs'
 import { Card } from '@/components/ui/card'
 import { env } from '@/config/env'
 import { TicketPriority, TicketStatus } from './TicketBadges'
+
+const DeleteTicketDialog = lazy(() => import('./DeleteTicketDialog'))
 
 const format = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'long',
@@ -21,8 +24,10 @@ export function TicketDetailPage({
   ticket,
   userId,
   canEdit,
+  canDelete,
 }: {
   canEdit: boolean
+  canDelete: boolean
   ticket: TicketResponse
   userId: string
 }) {
@@ -50,11 +55,23 @@ export function TicketDetailPage({
           <code className="text-sm text-muted-foreground">#{ticket.id}</code>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1>{title}</h1>
-            {canEdit && ticket.id && (
-              <Button asChild variant="secondary">
-                <Link to={location('/tickets/' + ticket.id + '/edit')}>Modifier le ticket</Link>
-              </Button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {canEdit && ticket.id && (
+                <Button asChild variant="secondary">
+                  <Link to={location('/tickets/' + ticket.id + '/edit')}>Modifier le ticket</Link>
+                </Button>
+              )}
+              {canDelete && ticket.id && (
+                <Suspense fallback={null}>
+                  <DeleteTicketDialog
+                    key={ticket.id}
+                    id={ticket.id}
+                    title={title}
+                    userId={userId}
+                  />
+                </Suspense>
+              )}
+            </div>
           </div>
         </div>
         <Card className="divide-y divide-border">
