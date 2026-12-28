@@ -1,5 +1,5 @@
 import { TicketDetailPage } from '@/features/tickets/TicketDetailPage'
-import { CreateTicketPage } from '@/features/tickets/CreateTicketPage'
+import { TicketFormPage } from '@/features/tickets/TicketFormPage'
 import { TicketListPage } from '@/features/tickets/TicketListPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ErrorPage } from './ErrorPage'
@@ -64,20 +64,12 @@ function Page({ title }: { title: string }) {
   )
 }
 
-function TicketGate({
-  id,
-  profile,
-  edit,
-  title,
-}: {
-  id: string
-  profile: Profile
-  edit: boolean
-  title: string
-}) {
+function TicketGate({ id, profile, edit }: { id: string; profile: Profile; edit: boolean }) {
   const query = useQuery({
     queryKey: [...queryKeys(profile.id).ticket(id), 'access', profile.role, edit],
     staleTime: 0,
+    refetchOnWindowFocus: !edit,
+    refetchOnReconnect: !edit,
     gcTime: 0,
     queryFn: async ({ signal }) => {
       const { data } = await api.get<TicketResponse>('/tickets/' + id, { signal })
@@ -109,8 +101,17 @@ function TicketGate({
   }
   if (query.data === 404) return <ErrorView code={404} />
   if (query.data === 403) return <Navigate replace to="/403" />
-  if (edit) return <Page title={title} />
-  return <TicketDetailPage ticket={query.data} userId={profile.id} />
+  if (edit)
+    return (
+      <TicketFormPage key={profile.id + id} userId={profile.id} ticket={{ ...query.data, id }} />
+    )
+  return (
+    <TicketDetailPage
+      canEdit={profile.role !== 'CUSTOMER' || query.data.status === 'OPEN'}
+      ticket={query.data}
+      userId={profile.id}
+    />
+  )
 }
 
 function Protected({ route }: { route: (typeof routes)[number] }) {
@@ -121,18 +122,9 @@ function Protected({ route }: { route: (typeof routes)[number] }) {
   if (!profile) return <Navigate replace to="/login" state={{ from: pathname + search + hash }} />
   if (!route.roles.includes(profile.role)) return <Navigate replace to="/403" />
   if (route.path === '/tickets') return <TicketListPage userId={profile.id} />
-  if (route.path === '/tickets/new')
-    return <CreateTicketPage key={profile.id} userId={profile.id} />
+  if (route.path === '/tickets/new') return <TicketFormPage key={profile.id} userId={profile.id} />
   if (route.path === '/profile') return <ProfilePage profile={profile} />
-  if (id)
-    return (
-      <TicketGate
-        id={id}
-        profile={profile}
-        edit={route.path.endsWith('/edit')}
-        title={route.title}
-      />
-    )
+  if (id) return <TicketGate id={id} profile={profile} edit={route.path.endsWith('/edit')} />
   return <Page title={route.title} />
 }
 

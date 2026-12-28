@@ -407,3 +407,110 @@ test('masque un ticket appartenant à un autre client même après une réponse 
   expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeVisible()
   expect(screen.queryByText('Privé')).toBeNull()
 })
+
+test.each([
+  ['CUSTOMER', 'OPEN'],
+  ['AGENT', 'CLOSED'],
+  ['ADMIN', 'RESOLVED'],
+] as const)(
+  'modification par %s en %s avec uniquement le titre et la description',
+  async (role, status) => {
+    const user = userEvent.setup()
+    const data = {
+      id: ticket,
+      createdBy: role === 'CUSTOMER' ? account.id : crypto.randomUUID(),
+      title: 'Wifi',
+      description: 'Panne',
+      priority: 'HIGH',
+      status,
+    }
+    let body: unknown
+    server.use(
+      http.get(env.apiBasePath + detail, () => HttpResponse.json(data)),
+      http.put(env.apiBasePath + detail, async ({ request }) => {
+        body = await request.json()
+        Object.assign(data, body)
+        return HttpResponse.json(data)
+      }),
+    )
+    visit(detail + filters, role)
+    await user.click(await screen.findByRole('link', { name: 'Modifier le ticket' }))
+    const title = await screen.findByDisplayValue('Wifi')
+    expect(screen.getByDisplayValue('Panne')).toBeVisible()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    await user.type(title, ' 5G ')
+    await user.tab()
+    await user.keyboard('{End} réseau ')
+    await user.tab()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Wifi 5G' })).toBeVisible()
+    expect(screen.getByText(detail + filters)).toBeVisible()
+    expect(body).toStrictEqual({ title: 'Wifi 5G', description: 'Panne réseau' })
+  },
+)
+
+test('un client ne voit pas la modification après la prise en charge', async () => {
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({
+        id: ticket,
+        title: 'Wifi',
+        createdBy: account.id,
+        status: 'IN_PROGRESS',
+      }),
+    ),
+  )
+  visit(detail, 'CUSTOMER')
+  expect(await screen.findByRole('heading', { name: 'Wifi' })).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Modifier le ticket' })).toBeNull()
+})
+
+test.each([
+  [403, 'Accès interdit'],
+  [404, 'Page introuvable'],
+] as const)(
+  'masque la saisie si les droits changent pendant la modification (%i)',
+  async (status, heading) => {
+    const user = userEvent.setup()
+    const data = {
+      id: ticket,
+      createdBy: account.id,
+      title: 'Wifi',
+      description: 'Panne',
+      status: 'OPEN',
+    }
+    server.use(
+      http.get(env.apiBasePath + detail, () => HttpResponse.json(data)),
+      http.put(env.apiBasePath + detail, () => HttpResponse.json({ detail: 'privé' }, { status })),
+    )
+    visit(detail + '/edit', 'CUSTOMER')
+    await user.type(await screen.findByDisplayValue('Wifi'), ' privé')
+    data.status = 'IN_PROGRESS'
+    await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+    expect(await screen.findByRole('heading', { name: heading })).toBeVisible()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByText(/privé/)).toBeNull()
+  },
+)
+
+test('conserve les corrections après une erreur de validation du PUT', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({ id: ticket, title: 'Wifi', description: 'Panne' }),
+    ),
+    http.put(env.apiBasePath + detail, () =>
+      HttpResponse.json(
+        { errors: [{ field: 'description', message: 'Précisez la panne' }] },
+        { status: 400 },
+      ),
+    ),
+  )
+  visit(detail + '/edit', 'AGENT')
+  const description = await screen.findByDisplayValue('Panne')
+  await user.type(description, ' réseau')
+  await user.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+  expect(await screen.findByText('Précisez la panne')).toBeVisible()
+  expect(description).toHaveValue('Panne réseau')
+  expect(description).not.toHaveAttribute('readonly')
+})

@@ -42,6 +42,8 @@ Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
+Depuis le détail, « Modifier le ticket » ouvre `/tickets/:id/edit`. Le client peut modifier ses tickets ouverts. Les agents et administrateurs peuvent intervenir quel que soit le statut. Seuls le titre et la description sont envoyés par `PUT`.
+
 La page `/tickets/:id` affiche la description en texte brut et les dates en UTC. Une nouvelle vérification de l’accès masque le contenu précédent. Un refus 403 ou 404 affiche « Page introuvable ».
 
 Sur `/tickets/new`, le titre et la description sont obligatoires. La priorité moyenne est appliquée par le serveur. Après confirmation de la création, le détail du ticket s’ouvre avec les paramètres de la liste.

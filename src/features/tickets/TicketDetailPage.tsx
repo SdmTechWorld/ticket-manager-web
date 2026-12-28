@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { useTicketLocation } from '@/app/ticketLocation'
+import { Button } from '@/components/ui/button'
 import type { TicketResponse } from '@/api/generated/types.gen'
 import { Breadcrumbs } from '@/app/Breadcrumbs'
 import { Card } from '@/components/ui/card'
@@ -14,7 +17,16 @@ function TicketDate({ value }: { value?: string }) {
   return <time dateTime={value}>{format.format(new Date(value))} UTC</time>
 }
 
-export function TicketDetailPage({ ticket, userId }: { ticket: TicketResponse; userId: string }) {
+export function TicketDetailPage({
+  ticket,
+  userId,
+  canEdit,
+}: {
+  canEdit: boolean
+  ticket: TicketResponse
+  userId: string
+}) {
+  const location = useTicketLocation()
   const title =
     typeof ticket.title === 'string' && ticket.title.trim() ? ticket.title : 'Détail du ticket'
   const description =
@@ -36,7 +48,14 @@ export function TicketDetailPage({ ticket, userId }: { ticket: TicketResponse; u
       <article className="grid gap-6 wrap-anywhere">
         <div className="grid gap-2">
           <code className="text-sm text-muted-foreground">#{ticket.id}</code>
-          <h1>{title}</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1>{title}</h1>
+            {canEdit && ticket.id && (
+              <Button asChild variant="secondary">
+                <Link to={location('/tickets/' + ticket.id + '/edit')}>Modifier le ticket</Link>
+              </Button>
+            )}
+          </div>
         </div>
         <Card className="divide-y divide-border">
           <dl className="grid grid-cols-2 gap-5 p-5 sm:grid-cols-[auto_auto_1fr] sm:gap-10 sm:p-7 [&_dt]:mb-2 [&_dt]:text-sm [&_dt]:text-muted-foreground">

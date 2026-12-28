@@ -32,26 +32,9 @@ export async function loadSession(
     const { data, status } = await api.get<CurrentUserResponse>('/auth/me', { signal })
     signal.throwIfAborted()
     if (!session.current() || Date.now() >= expiresAt) throw new Error('Session remplacée')
-    const { id, name, email, role, createdAt } = data ?? {}
-    if (
-      status !== 200 ||
-      typeof id !== 'string' ||
-      id.toLowerCase() !== sub.toLowerCase() ||
-      typeof name !== 'string' ||
-      !name.trim() ||
-      typeof email !== 'string' ||
-      !email.trim() ||
-      (role !== 'CUSTOMER' && role !== 'AGENT' && role !== 'ADMIN')
-    ) {
-      throw new Error('Profil invalide')
-    }
-    client.setQueryData<Profile>(queryKeys(id).me, {
-      id,
-      name,
-      email,
-      role,
-      ...(typeof createdAt === 'string' && { createdAt }),
-    })
+    const profile = validatedProfile(data, status, sub)
+    const id = profile.id
+    client.setQueryData(queryKeys(id).me, profile)
     session.confirm(id)
   } catch (error) {
     if (session.current()) setAccessToken(null)
@@ -66,4 +49,41 @@ export function useSessionProfile() {
     queryFn: skipToken,
   })
   return id ? data : null
+}
+
+function validatedProfile(data: CurrentUserResponse, status: number, sub: string): Profile {
+  const { id, name, email, role, createdAt } = data ?? {}
+  if (
+    status !== 200 ||
+    typeof id !== 'string' ||
+    id.toLowerCase() !== sub.toLowerCase() ||
+    typeof name !== 'string' ||
+    !name.trim() ||
+    typeof email !== 'string' ||
+    !email.trim() ||
+    (role !== 'CUSTOMER' && role !== 'AGENT' && role !== 'ADMIN')
+  ) {
+    throw new Error('Profil invalide')
+  }
+  return {
+    id,
+    name,
+    email,
+    role,
+    ...(typeof createdAt === 'string' && { createdAt }),
+  }
+}
+
+export async function refreshProfile(client: QueryClient, userId: string) {
+  if (getSessionUserId() !== userId) return
+  const keys = queryKeys(userId)
+  const previous = client.getQueryData<Profile>(keys.me)
+  try {
+    const { data, status } = await api.get<CurrentUserResponse>('/auth/me')
+    const profile = validatedProfile(data, status, userId)
+    if (getSessionUserId() === userId && client.getQueryData(keys.me) === previous)
+      client.setQueryData(keys.me, { ...profile, id: userId })
+  } catch {
+    // Une erreur 401 est déjà traitée par le client HTTP.
+  }
 }

@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, cleanup } from '@testing-library/react'
+import { act, render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { api, getSessionUserId, setAccessToken } from '@/api/client'
+import { queryKeys } from '@/api/queryKeys'
 import { AppRoutes } from '@/app/AppRoutes'
 import { createQueryClient } from '@/app/queryClient'
 import { env } from '@/config/env'
@@ -132,4 +133,37 @@ test('expiration automatique à la date exp sans requête supplémentaire', asyn
 test('refuse un jeton déjà expiré', async () => {
   await expect(connect(createQueryClient(), -1)).rejects.toThrow('Session expirée')
   expect(getSessionUserId()).toBeNull()
+})
+
+test('un PUT refusé actualise le profil sans déconnecter le compte', async () => {
+  const client = createQueryClient()
+  await connect(client)
+  const keys = queryKeys(profile.id)
+  client.setQueryData(keys.tickets(), { items: [] })
+  const id = crypto.randomUUID()
+  const path = '/tickets/' + id
+  server.use(
+    http.get(env.apiBasePath + path, () =>
+      HttpResponse.json({
+        id,
+        title: 'Wifi',
+        description: 'Panne',
+        status: 'OPEN',
+        createdBy: profile.id,
+      }),
+    ),
+    http.put(env.apiBasePath + path, () => new HttpResponse(null, { status: 403 })),
+    http.get(env.apiBasePath + '/auth/me', () =>
+      HttpResponse.json({ ...profile, name: 'Alice Martin' }),
+    ),
+  )
+  const redirects = mount(client, path + '/edit')
+  await userEvent
+    .setup()
+    .click(await screen.findByRole('button', { name: 'Enregistrer les modifications' }))
+  expect(await screen.findByRole('heading', { name: 'Accès interdit' })).toBeVisible()
+  await waitFor(() => expect(client.getQueryData(keys.me)).toMatchObject({ name: 'Alice Martin' }))
+  expect(client.getQueryData(keys.tickets())).toBeUndefined()
+  expect(getSessionUserId()).toBe(profile.id)
+  expect(redirects).toHaveLength(0)
 })
