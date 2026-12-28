@@ -72,6 +72,7 @@ test('envoie uniquement les identifiants au clavier et utilise le jeton en mémo
   })
   let body: unknown
   server.use(
+    http.get(env.apiBasePath + '/tickets', () => HttpResponse.json({ items: [] })),
     http.post(endpoint, async ({ request }) => {
       body = await request.json()
       return HttpResponse.json({ accessToken: token, tokenType: 'Bearer', expiresIn: 600 })
@@ -90,7 +91,7 @@ test('envoie uniquement les identifiants au clavier et utilise le jeton en mémo
   expect(getSessionUserId()).toBeNull()
   release()
   expect(await screen.findByRole('heading', { name: 'Tickets' })).toBeVisible()
-  expect(screen.getByText(/Bienvenue, Alice/)).toBeInTheDocument()
+  expect(await screen.findByText('Aucun ticket pour le moment.')).toBeInTheDocument()
   expect(getSessionUserId()).toBe(profile.id)
   expect(client.getQueryData(queryKeys(profile.id).me)).toEqual(profile)
   expect(body).toEqual({ email: 'alice@example.org', password })
@@ -164,6 +165,6 @@ test('une réponse tardive ne remplace pas une nouvelle session', async () => {
   const user = await fill()
   await user.keyboard('{Enter}')
   expect(await screen.findByRole('alert')).toBeVisible()
-  expect(screen.queryByText(/Bienvenue, Alice/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Tickets' })).not.toBeInTheDocument()
   expect((await api.get('/tickets')).data.current).toBe(true)
 })
