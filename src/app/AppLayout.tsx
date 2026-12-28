@@ -1,4 +1,4 @@
-import { Menu, Plus, Ticket, UserRound, X } from 'lucide-react'
+import { Menu, Plus, X } from 'lucide-react'
 import { Suspense, useContext, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ThemePicker } from '@/components/theme-picker'
@@ -7,7 +7,10 @@ import { env } from '@/config/env'
 import { LogoutButton } from '@/features/auth/LogoutButton'
 import { CurrentUser } from '@/features/auth/SessionProvider'
 
-function Sidebar({ focusContent }: { focusContent: () => void }) {
+import type { Profile } from '@/features/auth/session'
+import { routes } from './routes'
+
+function Sidebar({ role, focusContent }: { role: Profile['role']; focusContent: () => void }) {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const { pathname } = useLocation()
@@ -50,21 +53,21 @@ function Sidebar({ focusContent }: { focusContent: () => void }) {
         id="navigation"
         className={open ? 'grid w-full gap-1' : 'hidden w-full gap-1 lg:grid'}
       >
-        {[
-          { to: '/tickets', label: 'Tickets', icon: Ticket },
-          { to: '/profile', label: 'Mon profil', icon: UserRound },
-        ].map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end
-            onClick={follow}
-            className="flex min-h-11 items-center gap-3 rounded-lg px-3 font-semibold text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-secondary-foreground"
-          >
-            <Icon size={19} aria-hidden />
-            {label}
-          </NavLink>
-        ))}
+        {routes.map(({ path: to, title: label, icon: Icon, roles }) => {
+          if (!Icon || !roles.includes(role)) return null
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              end
+              onClick={follow}
+              className="flex min-h-11 items-center gap-3 rounded-lg px-3 font-semibold text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-secondary-foreground"
+            >
+              <Icon size={19} aria-hidden />
+              {label}
+            </NavLink>
+          )
+        })}
       </nav>
     </aside>
   )
@@ -103,7 +106,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <div className={workspace ? 'workspace' : undefined}>
-        {workspace && <Sidebar key={key} focusContent={focusContent} />}
+        {workspace && <Sidebar role={profile.role} key={key} focusContent={focusContent} />}
         <main
           id="contenu"
           ref={content}

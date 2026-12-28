@@ -1,13 +1,14 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { CurrentUser } from '@/features/auth/SessionProvider'
+import type { Profile } from '@/features/auth/session'
 import { AppLayout } from './AppLayout'
 
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(authenticated = true) {
+function setup(role: Profile['role'] | null = 'CUSTOMER') {
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener: vi.fn(),
@@ -15,13 +16,13 @@ function setup(authenticated = true) {
   }))
   const user = userEvent.setup()
   render(
-    <MemoryRouter initialEntries={[authenticated ? '/tickets' : '/login']}>
+    <MemoryRouter initialEntries={[role ? '/tickets' : '/login']}>
       <CurrentUser.Provider
         value={
-          authenticated
+          role
             ? {
                 id: crypto.randomUUID(),
-                role: 'CUSTOMER',
+                role,
                 name: 'Camille',
                 email: 'camille@example.org',
               }
@@ -72,8 +73,35 @@ test('la navigation referme le volet et transfère le focus au contenu', async (
 })
 
 test('les visiteurs ne voient aucune action privée', () => {
-  setup(false)
+  setup(null)
   expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Nouveau ticket' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument()
+})
+
+test.each([
+  ['CUSTOMER', ['/tickets', '/profile']],
+  ['AGENT', ['/tickets', '/profile', '/dashboard']],
+  ['ADMIN', ['/tickets', '/profile', '/dashboard', '/admin/users']],
+] as const)('limite la navigation au rôle %s', async (role, paths) => {
+  const user = setup(role)
+  await user.click(screen.getByRole('button', { name: 'Menu' }))
+  const links = within(screen.getByRole('navigation')).getAllByRole('link')
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(paths)
+  expect(screen.getByRole('link', { name: 'Nouveau ticket' })).toHaveAttribute(
+    'href',
+    '/tickets/new',
+  )
+})
+
+test.each([
+  ['AGENT', 'Tableau de bord'],
+  ['ADMIN', 'Utilisateurs'],
+] as const)('active le lien de %s au clavier', async (role, label) => {
+  const user = setup(role)
+  await user.click(screen.getByRole('button', { name: 'Menu' }))
+  screen.getByRole('link', { name: label }).focus()
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('main')).toHaveFocus()
 })
