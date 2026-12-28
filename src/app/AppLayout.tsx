@@ -1,3 +1,4 @@
+import { useTicketLocation } from './ticketLocation'
 import { Menu, Plus, X } from 'lucide-react'
 import { lazy, Suspense, useContext, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
@@ -15,6 +16,7 @@ function Sidebar({ role, focusContent }: { role: Profile['role']; focusContent: 
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const { pathname } = useLocation()
+  const ticketLocation = useTicketLocation()
   function follow() {
     setOpen(false)
     focusContent()
@@ -44,7 +46,7 @@ function Sidebar({ role, focusContent }: { role: Profile['role']; focusContent: 
         className="min-h-11 grow lg:grow-0"
         variant={pathname === '/tickets/new' ? 'secondary' : 'default'}
       >
-        <Link to="/tickets/new" onClick={follow}>
+        <Link to={ticketLocation('/tickets/new')} onClick={follow}>
           <Plus aria-hidden />
           Nouveau ticket
         </Link>
@@ -59,7 +61,7 @@ function Sidebar({ role, focusContent }: { role: Profile['role']; focusContent: 
           return (
             <NavLink
               key={to}
-              to={to}
+              to={to === '/tickets' ? ticketLocation(to) : to}
               end
               onClick={follow}
               className="flex min-h-11 items-center gap-3 rounded-lg px-3 font-semibold text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-secondary aria-[current=page]:text-secondary-foreground"

@@ -1,7 +1,9 @@
+import userEvent from '@testing-library/user-event'
+import { useTicketLocation } from './ticketLocation'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { expect, test } from 'vitest'
 import { env } from '@/config/env'
 import { CurrentUser } from '@/features/auth/SessionProvider'
@@ -114,6 +116,7 @@ test('un ticket masqué affiche la même page qu’une adresse inconnue', async 
   server.use(http.get(env.apiBasePath + detail, () => new HttpResponse(null, { status: 404 })))
   visit(detail, 'CUSTOMER')
   expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeVisible()
+  expect(screen.queryByRole('navigation', { name: 'Fil d’Ariane' })).not.toBeInTheDocument()
 })
 
 test('une adresse inconnue ne révèle aucun contenu privé', () => {
@@ -134,4 +137,79 @@ test.each([
   )
   visit(path + suffix, 'CUSTOMER')
   expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+})
+
+const filters = '?q=acc%C3%A8s+VPN%26wifi&status=OPEN&sort=title%2Casc&page=3&size=20#liste'
+
+function TicketLink() {
+  const ticketLocation = useTicketLocation()
+  return <Link to={ticketLocation(detail)}>Ouvrir le ticket</Link>
+}
+
+test('revient du détail à la liste en conservant exactement les paramètres et l’ancre', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({ id: ticket, createdBy: account.id }),
+    ),
+  )
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <CurrentUser.Provider value={{ ...account, role: 'CUSTOMER' }}>
+        <MemoryRouter initialEntries={['/tickets' + filters]}>
+          <TicketLink />
+          <AppRoutes />
+          <Location />
+        </MemoryRouter>
+      </CurrentUser.Provider>
+    </QueryClientProvider>,
+  )
+  await user.click(screen.getByRole('link', { name: 'Ouvrir le ticket' }))
+  const back = await screen.findByRole('link', { name: 'Retour aux tickets' })
+  expect(
+    screen.getByRole('navigation', { name: 'Fil d’Ariane' }).querySelector('[aria-current="page"]'),
+  ).toHaveTextContent('Détail du ticket')
+  expect(screen.getByRole('link', { name: 'Tickets' })).toHaveAttribute(
+    'href',
+    '/tickets' + filters,
+  )
+  back.focus()
+  await user.keyboard('{Enter}')
+  expect(screen.getByText('/tickets' + filters)).toBeVisible()
+})
+
+test('le fil de modification relie la liste et le détail avec les mêmes filtres', async () => {
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({ id: ticket, createdBy: account.id, status: 'OPEN' }),
+    ),
+  )
+  visit(detail + '/edit' + filters, 'CUSTOMER')
+  expect(await screen.findByRole('link', { name: 'Retour au ticket' })).toHaveAttribute(
+    'href',
+    detail + filters,
+  )
+  expect(screen.getByRole('link', { name: 'Détail du ticket' })).toHaveAttribute(
+    'href',
+    detail + filters,
+  )
+  await userEvent.setup().click(screen.getByRole('link', { name: 'Tickets' }))
+  expect(screen.getByText('/tickets' + filters)).toBeVisible()
+})
+
+test('un détail ouvert directement revient à la liste sans historique', async () => {
+  server.use(http.get(env.apiBasePath + detail, () => HttpResponse.json({ id: ticket })))
+  visit(detail, 'AGENT')
+  expect(await screen.findByRole('link', { name: 'Retour aux tickets' })).toHaveAttribute(
+    'href',
+    '/tickets',
+  )
+})
+
+test('la création conserve la page de la liste', () => {
+  visit('/tickets/new?page=2', 'CUSTOMER')
+  expect(screen.getByRole('link', { name: 'Retour aux tickets' })).toHaveAttribute(
+    'href',
+    '/tickets?page=2',
+  )
 })
