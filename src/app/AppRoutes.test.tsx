@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, expect, test } from 'vitest'
@@ -20,8 +20,12 @@ function Location() {
   return <output>{pathname + search + hash}</output>
 }
 
-function visit(pathname: string, role?: Profile['role'], from?: unknown) {
-  const client = createQueryClient()
+function visit(
+  pathname: string,
+  role?: Profile['role'],
+  from?: unknown,
+  client = createQueryClient(),
+) {
   function tree(current?: Profile['role']) {
     return (
       <QueryClientProvider client={client}>
@@ -339,4 +343,67 @@ test.each([
   await user.click(screen.getByRole('button', { name: 'Créer le ticket' }))
   expect(await screen.findByText(/Création non confirmée/)).toBeVisible()
   expect(screen.getByText('/tickets/new')).toBeVisible()
+})
+
+test('affiche le ticket en texte brut puis masque les données en cache après une 404', async () => {
+  const client = createQueryClient()
+  let calls = 0
+  const description = '<b>Confidentiel</b>\nDeuxième ligne'
+  server.use(
+    http.get(env.apiBasePath + detail, () => {
+      calls++
+      return HttpResponse.json({
+        id: ticket,
+        title: 'Accès VPN',
+        description,
+        createdBy: account.id.toUpperCase(),
+        assignedTo: null,
+        status: 'IN_PROGRESS',
+        priority: 'HIGH',
+        createdAt: '2026-04-01T14:00:00Z',
+        updatedAt: '2026-04-02T12:00:00Z',
+      })
+    }),
+  )
+  visit(detail, 'CUSTOMER', undefined, client)
+  expect(await screen.findByRole('heading', { name: 'Accès VPN' })).toBeVisible()
+  expect(calls).toBe(1)
+  const content = screen.getByText(/Confidentiel/)
+  expect(content.textContent).toBe(description)
+  expect(content.childElementCount).toBe(0)
+  for (const text of ['#' + ticket, 'Vous', 'Non affecté', 'En cours', 'Haute'])
+    expect(screen.getByText(text)).toBeVisible()
+  expect(screen.getByText(/1 avril 2026/)).toHaveAttribute('datetime', '2026-04-01T14:00:00Z')
+  expect(screen.getByText(/2 avril 2026/)).toHaveTextContent('12:00 UTC')
+  server.use(http.get(env.apiBasePath + detail, () => new HttpResponse(null, { status: 404 })))
+  await act(async () => {
+    await client.invalidateQueries()
+  })
+  expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeVisible()
+  expect(screen.queryByText(/Confidentiel|Accès VPN/)).toBeNull()
+})
+
+test('affiche les identifiants du créateur et de l’agent pour le personnel', async () => {
+  const owner = crypto.randomUUID()
+  const agent = crypto.randomUUID()
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({ id: ticket, createdBy: owner, assignedTo: agent }),
+    ),
+  )
+  visit(detail, 'AGENT')
+  expect(await screen.findByText(owner)).toBeVisible()
+  expect(screen.getByText(agent)).toBeVisible()
+  expect(screen.getByText('Description indisponible')).toBeVisible()
+})
+
+test('masque un ticket appartenant à un autre client même après une réponse 200', async () => {
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({ id: ticket, title: 'Privé', createdBy: crypto.randomUUID() }),
+    ),
+  )
+  visit(detail, 'CUSTOMER')
+  expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeVisible()
+  expect(screen.queryByText('Privé')).toBeNull()
 })
