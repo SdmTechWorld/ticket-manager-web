@@ -213,3 +213,52 @@ test('la création conserve la page de la liste', () => {
     '/tickets?page=2',
   )
 })
+
+test.each([
+  ['CUSTOMER', 'Client'],
+  ['AGENT', 'Agent'],
+  ['ADMIN', 'Administrateur'],
+] as const)('affiche le profil %s en lecture seule', (role, label) => {
+  visit('/profile', role)
+  expect(screen.getByRole('heading', { name: 'Mon profil' })).toBeVisible()
+  for (const value of [account.name, account.email, account.id, label, 'Date indisponible']) {
+    expect(screen.getByText(value)).toBeVisible()
+  }
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})
+
+test.each([403, 404])(
+  'masque le contenu et le motif du refus HTTP %i sur un ticket',
+  async (status) => {
+    server.use(
+      http.get(env.apiBasePath + detail, () =>
+        HttpResponse.json({ detail: 'Détail confidentiel', id: ticket }, { status }),
+      ),
+    )
+    visit(detail, 'CUSTOMER')
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeVisible()
+    expect(screen.getByText('Erreur 404')).toBeVisible()
+    expect(screen.queryByText(/confidentiel/)).not.toBeInTheDocument()
+    expect(screen.queryByText(ticket)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Retour à mon espace' })).toHaveAttribute(
+      'href',
+      '/tickets',
+    )
+  },
+)
+
+test('un agent refusé peut revenir au tableau de bord au clavier', async () => {
+  visit('/admin/users', 'AGENT')
+  expect(await screen.findByRole('heading', { name: 'Accès interdit' })).toBeVisible()
+  expect(screen.getByText('Erreur 403')).toBeVisible()
+  screen.getByRole('link', { name: 'Retour à mon espace' }).focus()
+  await userEvent.setup().keyboard('{Enter}')
+  expect(screen.getByRole('heading', { name: 'Tableau de bord' })).toBeVisible()
+})
+
+test('une adresse inconnue propose un retour public sans profil', () => {
+  visit('/inconnue')
+  expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/')
+  expect(screen.queryByText(account.email)).not.toBeInTheDocument()
+})
