@@ -1,3 +1,5 @@
+import { ProfilePage } from '@/features/profile/ProfilePage'
+import { ErrorPage } from './ErrorPage'
 import { Breadcrumbs } from './Breadcrumbs'
 import { routes } from './routes'
 import { lazy, useContext, useEffect, useState } from 'react'
@@ -35,27 +37,27 @@ function destination(from: unknown, profile: Profile) {
   return home(profile)
 }
 
-function Page({ title, code }: { title: string; code?: number }) {
+function ErrorView({ code }: { code: 403 | 404 }) {
+  const profile = useContext(CurrentUser)
+  return <ErrorPage code={code} home={profile ? home(profile) : undefined} />
+}
+
+function Page({ title }: { title: string }) {
   const profile = useContext(CurrentUser)
   return (
-    <div>
+    <>
       <title>{title + ' · ' + env.appName}</title>
-      {!code && <Breadcrumbs title={title} />}
-      <Card className={profile ? 'p-6 sm:p-10' : 'mx-auto max-w-xl p-6 sm:p-10'}>
-        {code && <span className="font-mono text-sm text-muted-foreground">{code}</span>}
+      <Breadcrumbs title={title} />
+      <Card className="p-6 sm:p-10">
         <h1>{title}</h1>
-        {!code && (
-          <p className="wrap-anywhere">
-            Bienvenue, {profile?.name}. Cette page est en cours de préparation.
-          </p>
-        )}
+        <p className="wrap-anywhere">
+          Bienvenue, {profile?.name}. Cette page est en cours de préparation.
+        </p>
         <Button asChild variant="secondary" className="mt-6">
-          <Link to={code && profile ? home(profile) : '/'}>
-            {code && profile ? 'Retour à mon espace' : 'Plan de développement'}
-          </Link>
+          <Link to="/">Plan de développement</Link>
         </Button>
       </Card>
-    </div>
+    </>
   )
 }
 
@@ -86,7 +88,7 @@ function TicketGate({
   })
   if (query.isPending || query.isFetching) return <div role="status">Vérification de l’accès…</div>
   const status = query.isError ? normalizeApiError(query.error)?.status : query.data
-  if (status === 404) return <Page code={404} title="Page introuvable" />
+  if (status === 404 || (query.isError && status === 403)) return <ErrorView code={404} />
   if (status === 403) return <Navigate replace to="/403" />
   if (status !== 200)
     return (
@@ -105,9 +107,10 @@ function Protected({ route }: { route: (typeof routes)[number] }) {
   const profile = useContext(CurrentUser)
   const { pathname, search, hash } = useLocation()
   const { id } = useParams()
-  if (id && !uuid.test(id)) return <Page code={404} title="Page introuvable" />
+  if (id && !uuid.test(id)) return <ErrorView code={404} />
   if (!profile) return <Navigate replace to="/login" state={{ from: pathname + search + hash }} />
   if (!route.roles.includes(profile.role)) return <Navigate replace to="/403" />
+  if (route.path === '/profile') return <ProfilePage profile={profile} />
   if (id)
     return (
       <TicketGate
@@ -142,8 +145,8 @@ export function AppRoutes() {
       {routes.map((route) => (
         <Route key={route.path} path={route.path} element={<Protected route={route} />} />
       ))}
-      <Route path="/403" element={<Page code={403} title="Accès interdit" />} />
-      <Route path="*" element={<Page code={404} title="Page introuvable" />} />
+      <Route path="/403" element={<ErrorView code={403} />} />
+      <Route path="*" element={<ErrorView code={404} />} />
     </Routes>
   )
 }

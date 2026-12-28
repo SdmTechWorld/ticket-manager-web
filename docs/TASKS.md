@@ -40,7 +40,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P5-02 Afficher la navigation selon le rôle
 - [x] P5-03 Créer l’en-tête et le menu du compte
 - [x] P5-04 Ajouter fil d’Ariane et navigation de retour
-- [ ] P5-05 Créer le profil et les pages 403 et 404
+- [x] P5-05 Créer le profil et les pages 403 et 404
 
 ## 6. [Gestion des tickets](specs/06-ticket-management.md)
 
