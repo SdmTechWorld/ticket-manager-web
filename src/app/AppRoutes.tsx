@@ -1,3 +1,4 @@
+import { routes } from './routes'
 import { lazy, useContext, useEffect, useState } from 'react'
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -15,16 +16,6 @@ import { CurrentUser } from '@/features/auth/SessionProvider'
 import type { Profile } from '@/features/auth/session'
 
 const Roadmap = lazy(() => import('@/Roadmap'))
-const all = ['CUSTOMER', 'AGENT', 'ADMIN']
-const routes = [
-  { path: '/tickets', title: 'Tickets', roles: all },
-  { path: '/tickets/new', title: 'Nouveau ticket', roles: all },
-  { path: '/profile', title: 'Mon profil', roles: all },
-  { path: '/dashboard', title: 'Tableau de bord', roles: ['AGENT', 'ADMIN'] },
-  { path: '/admin/users', title: 'Utilisateurs', roles: ['ADMIN'] },
-  { path: '/tickets/:id', title: 'Détail du ticket', roles: all },
-  { path: '/tickets/:id/edit', title: 'Modifier le ticket', roles: all },
-]
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
 function home(profile: Profile) {

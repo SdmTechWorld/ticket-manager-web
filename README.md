@@ -37,6 +37,10 @@ Dans l’espace connecté, le volet latéral se replie sous 64 rem. Le bouton
 reste accessible. Le premier lien au clavier, « Aller au contenu », permet
 de passer directement au contenu principal.
 
+Le volet affiche les tickets et le profil pour tous les comptes connectés.
+Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
+« Utilisateurs » est réservé aux administrateurs.
+
 ## Configuration publique
 
 Sans fichier de configuration, le site utilise les valeurs suivantes.
