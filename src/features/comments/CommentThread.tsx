@@ -1,3 +1,6 @@
+import type { CommentComposer } from './useCommentComposer'
+import { Button } from '@/components/ui/button'
+import { FormField } from '@/components/ui/form-field'
 import { useQuery } from '@tanstack/react-query'
 import { MessageSquare } from 'lucide-react'
 import { api } from '@/api/client'
@@ -30,14 +33,22 @@ async function loadComments(ticketId: string, signal: AbortSignal) {
   return { items, total: data.totalElements }
 }
 
-export function CommentThread({ ticketId, userId }: { ticketId: string; userId: string }) {
+export function CommentThread({
+  ticketId,
+  userId,
+  composer,
+}: {
+  ticketId: string
+  userId: string
+  composer: CommentComposer
+}) {
   const query = useQuery({
     queryKey: queryKeys(userId).comments(ticketId, params),
     queryFn: ({ signal }) => loadComments(ticketId, signal),
     staleTime: 0,
     gcTime: 0,
   })
-  const status = normalizeApiError(query.error)?.status
+  const status = query.isError ? normalizeApiError(query.error)?.status : undefined
   const hidden = status === 403 || status === 404
   return (
     <Card aria-label="Fil de discussion" className="grid gap-4 p-5 sm:p-7">
@@ -79,6 +90,42 @@ export function CommentThread({ ticketId, userId }: { ticketId: string; userId: 
             </p>
           )}
         </>
+      )}
+      {!hidden && (
+        <form
+          className="grid gap-3 border-t pt-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            composer.send()
+          }}
+        >
+          <FormField
+            as="textarea"
+            name="content"
+            label="Votre commentaire"
+            required
+            value={composer.draft}
+            readOnly={composer.pending}
+            onChange={(event) => composer.change(event.target.value)}
+            hint={composer.length + ' / 2 000 caractères'}
+            error={
+              composer.length > 2000
+                ? 'Limitez votre commentaire à 2 000 caractères.'
+                : composer.error
+            }
+          />
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <span role="status" className="text-sm">
+              {composer.sent && 'Commentaire envoyé.'}
+            </span>
+            <Button
+              type="submit"
+              disabled={composer.pending || !composer.length || composer.length > 2000}
+            >
+              {composer.pending ? 'Envoi en cours…' : 'Envoyer le commentaire'}
+            </Button>
+          </div>
+        </form>
       )}
     </Card>
   )

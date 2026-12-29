@@ -43,6 +43,7 @@ Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
 Une fois l’accès au ticket vérifié, le fil affiche les 20 premiers commentaires, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
+Le créateur et le personnel peuvent commenter même après clôture. Le formulaire retire les espaces aux extrémités et préserve les sauts de ligne internes. Il accepte de 1 à 2 000 points de code Unicode et recharge le fil après confirmation de la création.
 
 Les actions de suivi sont réservées aux agents et administrateurs. Après un conflit HTTP 409, la page recharge le ticket et adapte les actions au statut reçu, sans renvoyer automatiquement la modification.
 
