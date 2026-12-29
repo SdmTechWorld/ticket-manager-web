@@ -1,9 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { MemoryRouter } from 'react-router-dom'
-import { expect, test } from 'vitest'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { expect, test, vi } from 'vitest'
 import { createQueryClient } from '@/app/queryClient'
 import { env } from '@/config/env'
 import { server } from '@/test/server'
@@ -11,11 +11,17 @@ import { TicketListPage } from './TicketListPage'
 
 const endpoint = env.apiBasePath + '/tickets'
 const userId = crypto.randomUUID()
+function CurrentUrl() {
+  const { search, hash } = useLocation()
+  return <output data-testid="url">{search + hash}</output>
+}
+
 function mount(search = '') {
   render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter initialEntries={['/tickets' + search]}>
         <TicketListPage userId={userId} />
+        <CurrentUrl />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -70,4 +76,81 @@ test('signale une réponse sans liste', async () => {
   server.use(http.get(endpoint, () => HttpResponse.json({ items: null })))
   mount()
   expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeVisible()
+})
+
+test('attend 300 ms après la dernière frappe et conserve les caractères littéraux et les filtres', async () => {
+  const requests: URLSearchParams[] = []
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(new URL(request.url).searchParams)
+      return HttpResponse.json({ items: [] })
+    }),
+  )
+  mount('?status=OPEN&page=4&q=initial#liste')
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  const field = screen.getByRole('searchbox', { name: 'Rechercher des tickets' })
+  const url = screen.getByTestId('url')
+  expect(field).toHaveValue('initial')
+  vi.useFakeTimers()
+  try {
+    fireEvent.change(field, { target: { value: 'Éc' } })
+    act(() => {
+      vi.advanceTimersByTime(250)
+    })
+    fireEvent.change(field, { target: { value: '  Écran  50%_  ' } })
+    act(() => {
+      vi.advanceTimersByTime(299)
+    })
+    expect(url.textContent).toBe('?status=OPEN&page=4&q=initial#liste')
+    expect(requests).toHaveLength(1)
+    await act(async () => {
+      vi.advanceTimersByTime(1)
+      vi.useRealTimers()
+    })
+    expect(url.textContent).toBe('?status=OPEN&q=%C3%89cran++50%25_#liste')
+  } finally {
+    vi.useRealTimers()
+  }
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  expect(requests.map((params) => Object.fromEntries(params))).toEqual([
+    { q: 'initial', status: 'OPEN', page: '4' },
+    { q: 'Écran  50%_', status: 'OPEN' },
+  ])
+  fireEvent.change(field, { target: { value: '😀'.repeat(101) } })
+  expect(field).toBeInvalid()
+  fireEvent.change(field, { target: { value: '   ' } })
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  expect(url.textContent).toBe('?status=OPEN#liste')
+  expect(requests.at(-1)?.has('q')).toBe(false)
+})
+
+test('une réponse tardive ne remplace pas les résultats de la nouvelle recherche', async () => {
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  let old: AbortSignal | undefined
+  server.use(
+    http.get(endpoint, async ({ request }) => {
+      if (new URL(request.url).searchParams.get('q') === 'avant') {
+        old = request.signal
+        await pending
+        return HttpResponse.json({ items: [{ title: 'Ancien résultat' }] })
+      }
+      return HttpResponse.json({ items: [{ title: 'Nouveau résultat' }] })
+    }),
+  )
+  mount('?q=avant')
+  try {
+    await vi.waitFor(() => expect(old).toBeDefined())
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'après' } })
+    expect(await screen.findByText('Nouveau résultat', {}, { timeout: 5000 })).toBeVisible()
+    expect(old?.aborted).toBe(true)
+  } finally {
+    finish()
+  }
+  await act(async () => {
+    await pending
+  })
+  expect(screen.queryByText('Ancien résultat')).toBeNull()
 })
