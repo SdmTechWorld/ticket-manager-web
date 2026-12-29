@@ -12,6 +12,8 @@ export function useCommentComposer(ticketId: string, userId: string) {
   const client = useQueryClient()
   const keys = queryKeys(userId)
   const [draft, setDraft] = useState('')
+  const [page, setPage] = useState<number | 'last'>(0)
+  const lastPageKey = [...keys.comments(ticketId), 'last']
   const mutation = useMutation({
     mutationFn: async (body: CreateCommentRequest) => {
       const response = await api.post('/tickets/' + ticketId + '/comments', body)
@@ -19,7 +21,9 @@ export function useCommentComposer(ticketId: string, userId: string) {
     },
     onSuccess() {
       setDraft('')
-      void refreshTicketQueries(client, keys.comments(ticketId))
+      setPage('last')
+      client.removeQueries({ queryKey: keys.comments(ticketId), type: 'inactive' })
+      void refreshTicketQueries(client, lastPageKey)
     },
     onError(cause) {
       const status = normalizeApiError(cause)?.status
@@ -39,6 +43,9 @@ export function useCommentComposer(ticketId: string, userId: string) {
   const length = Array.from(content).length
   const error = mutation.isError ? normalizeApiError(mutation.error) : null
   return {
+    page,
+    setPage,
+    lastPageKey,
     draft,
     length,
     pending: mutation.isPending,

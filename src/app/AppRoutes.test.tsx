@@ -1295,3 +1295,52 @@ test('identifie les auteurs, affiche la date locale et laisse le HTML inerte', a
   expect(within(third).getByText('Auteur inconnu')).toBeVisible()
   expect(within(third).getByText('Date indisponible')).toBeVisible()
 })
+
+test('pagine le fil au clavier et rejoint la dernière page recalculée après chaque envoi', async () => {
+  const user = userEvent.setup()
+  const items = Array.from({ length: 40 }, (_, i) => ({ content: 'Message ' + (i + 1) }))
+  const pages: number[] = []
+  server.use(
+    closedTicket,
+    http.get(threadUrl, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const page = Number(params.get('page'))
+      const size = Number(params.get('size'))
+      pages.push(page)
+      return HttpResponse.json({
+        page,
+        size,
+        totalPages: Math.ceil(items.length / size),
+        items: items.slice(page * size, (page + 1) * size),
+      })
+    }),
+    http.post(threadUrl, async ({ request }) => {
+      const item = (await request.json()) as { content: string }
+      items.push(item)
+      return HttpResponse.json(item, { status: 201 })
+    }),
+  )
+  visit(detail, 'CUSTOMER')
+  const thread = within(await screen.findByRole('region', { name: 'Fil de discussion' }))
+  expect(await thread.findByText('Page 1 sur 2')).toBeVisible()
+  expect(thread.getByRole('button', { name: 'Précédente' })).toBeDisabled()
+  const input = thread.getByRole('textbox')
+  await user.type(input, 'Mon commentaire')
+  thread.getByRole('button', { name: 'Suivante' }).focus()
+  await user.keyboard('{Enter}')
+  expect(await thread.findByText('Message 21')).toBeVisible()
+  expect(thread.getByRole('heading')).toHaveFocus()
+  expect(thread.getByRole('button', { name: 'Suivante' })).toBeDisabled()
+  await user.click(thread.getByRole('button', { name: 'Précédente' }))
+  expect(await thread.findByText('Message 1')).toBeVisible()
+  expect(input).toHaveValue('Mon commentaire')
+  await user.click(thread.getByRole('button', { name: 'Envoyer le commentaire' }))
+  expect(await thread.findByText('Page 3 sur 3')).toBeVisible()
+  expect(thread.getAllByRole('listitem')).toHaveLength(1)
+  expect(thread.getByText('Mon commentaire')).toBeVisible()
+  await user.type(input, 'Réponse suivante')
+  await user.click(thread.getByRole('button', { name: 'Envoyer le commentaire' }))
+  expect(await thread.findByText('Réponse suivante')).toBeVisible()
+  expect(thread.getAllByRole('listitem')).toHaveLength(2)
+  expect(pages).toEqual([0, 1, 0, 0, 2, 0, 2])
+})
