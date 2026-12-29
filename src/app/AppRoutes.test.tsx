@@ -1195,3 +1195,71 @@ test('rejette les messages d’un autre ticket puis permet de recharger le fil s
   await user.click(screen.getByRole('button', { name: 'Réessayer' }))
   expect(await screen.findByText('Aucun commentaire pour le moment.')).toBeVisible()
 })
+
+test.each(['CUSTOMER', 'AGENT', 'ADMIN'] as const)(
+  'envoie uniquement le contenu nettoyé après clôture pour %s',
+  async (role) => {
+    const user = userEvent.setup()
+    const bodies: unknown[] = []
+    const content = '💬'.repeat(1998) + '\nA'
+    server.use(
+      closedTicket,
+      http.get(threadUrl, () => HttpResponse.json({ items: bodies })),
+      http.post(threadUrl, async ({ request }) => {
+        const body = await request.json()
+        bodies.push(body)
+        return HttpResponse.json(body, { status: 201 })
+      }),
+    )
+    visit(detail, role)
+    await screen.findByText('Aucun commentaire pour le moment.')
+    const input = screen.getByRole('textbox', { name: 'Votre commentaire' })
+    const send = screen.getByRole('button', { name: 'Envoyer le commentaire' })
+    await user.click(input)
+    await user.paste('  \n ')
+    expect(send).toBeDisabled()
+    await user.paste(content + 'B')
+    expect(send).toBeDisabled()
+    expect(input).toBeInvalid()
+    await user.keyboard('{Backspace}')
+    await user.paste('  ')
+    expect(send).toBeEnabled()
+    await user.tab()
+    expect(send).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('Commentaire envoyé.')).toBeVisible()
+    expect(bodies).toEqual([{ content }])
+    expect(input).toHaveValue('')
+    const thread = within(screen.getByRole('region', { name: 'Fil de discussion' }))
+    expect((await thread.findByRole('listitem')).textContent).toBe(content)
+  },
+)
+
+test('conserve le brouillon après échec réseau et revérification des droits', async () => {
+  const user = userEvent.setup()
+  let posts = 0
+  server.use(
+    closedTicket,
+    http.post(threadUrl, () => {
+      posts++
+      return HttpResponse.error()
+    }),
+  )
+  visit(detail, 'CUSTOMER')
+  const input = await screen.findByRole('textbox', { name: 'Votre commentaire' })
+  await user.type(input, '💬')
+  await user.click(screen.getByRole('button', { name: 'Envoyer le commentaire' }))
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(posts).toBe(1)
+  expect(input).toHaveValue('💬')
+  await user.type(input, ' suite')
+  try {
+    await act(async () => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+  } finally {
+    focusManager.setFocused(undefined)
+  }
+  expect(await screen.findByRole('textbox', { name: 'Votre commentaire' })).toHaveValue('💬 suite')
+})

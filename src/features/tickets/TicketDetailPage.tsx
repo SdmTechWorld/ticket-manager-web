@@ -1,3 +1,4 @@
+import type { CommentComposer } from '@/features/comments/useCommentComposer'
 import { CommentThread } from '@/features/comments/CommentThread'
 import type { TicketDeletion } from './useTicketDeletion'
 import { lazy, Suspense, type ReactNode } from 'react'
@@ -25,6 +26,7 @@ function TicketDate({ value }: { value?: string }) {
 export function TicketDetailPage({
   ticket,
   userId,
+  composer,
   canEdit,
   statusActions,
   priorityForm,
@@ -38,6 +40,7 @@ export function TicketDetailPage({
   deletion?: TicketDeletion
   ticket: TicketResponse
   userId: string
+  composer: CommentComposer
 }) {
   const location = useTicketLocation()
   const title =
@@ -127,7 +130,7 @@ export function TicketDetailPage({
             </div>
           </dl>
         </Card>
-        {ticket.id && <CommentThread ticketId={ticket.id} userId={userId} />}
+        {ticket.id && <CommentThread composer={composer} ticketId={ticket.id} userId={userId} />}
       </article>
     </>
   )

@@ -167,3 +167,52 @@ test('un PUT refusé actualise le profil sans déconnecter le compte', async () 
   expect(getSessionUserId()).toBe(profile.id)
   expect(redirects).toHaveLength(0)
 })
+
+test.each([403, 404])(
+  'un commentaire refusé (%i) retire le ticket et le fil sans déconnecter le compte',
+  async (status) => {
+    const client = createQueryClient()
+    await connect(client)
+    const keys = queryKeys(profile.id)
+    const id = crypto.randomUUID()
+    const path = '/tickets/' + id
+    const url = env.apiBasePath + path
+    const ticket = { id, title: 'Dossier privé', createdBy: crypto.randomUUID(), status: 'OPEN' }
+    client.setQueryData(keys.me, { ...profile, role: 'AGENT' })
+    client.setQueryData(keys.tickets(), { items: [ticket] })
+    client.setQueryData(keys.comments(id, { page: 1 }), { items: [] })
+    let reads = 0
+    let profiles = 0
+    server.use(
+      http.get(url, () =>
+        ++reads === 1 ? HttpResponse.json(ticket) : new HttpResponse(null, { status: 404 }),
+      ),
+      http.get(url + '/comments', () =>
+        HttpResponse.json({ items: [{ content: 'Message privé' }] }),
+      ),
+      http.post(url + '/comments', () => new HttpResponse(null, { status })),
+      http.get(env.apiBasePath + '/auth/me', () => {
+        profiles++
+        return HttpResponse.json(profile)
+      }),
+    )
+    mount(client, path)
+    const user = userEvent.setup()
+    expect(await screen.findByText('Message privé', {}, { timeout: 4000 })).toBeVisible()
+    await user.type(screen.getByRole('textbox', { name: 'Votre commentaire' }), 'Réponse')
+    await user.click(screen.getByRole('button', { name: 'Envoyer le commentaire' }))
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeVisible()
+    expect(screen.queryByText(/privé/)).toBeNull()
+    expect(reads).toBeGreaterThan(1)
+    expect(client.getQueriesData({ queryKey: keys.comments(id) })).toEqual([])
+    expect(client.getQueryData(keys.tickets())).toBeUndefined()
+    expect(client.getQueryData([...keys.ticketView(id), 'AGENT'])).toBeUndefined()
+    await waitFor(() =>
+      expect(client.getQueryData(keys.me)).toMatchObject({
+        role: status === 403 ? 'CUSTOMER' : 'AGENT',
+      }),
+    )
+    expect(profiles).toBe(status === 403 ? 1 : 0)
+    expect(getSessionUserId()).toBe(profile.id)
+  },
+)

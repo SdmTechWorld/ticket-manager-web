@@ -1,3 +1,4 @@
+import { useCommentComposer } from '@/features/comments/useCommentComposer'
 import { ticketActions } from '@/features/tickets/ticketActions'
 import { PriorityForm } from '@/features/tickets/PriorityForm'
 import { useTicketPriority } from '@/features/tickets/useTicketPriority'
@@ -94,6 +95,7 @@ function TicketAccess({
   const statusChange = useTicketStatus(id, profile)
   const priorityChange = useTicketPriority(id, profile)
   const assignment = useTicketAssignment(id, profile)
+  const composer = useCommentComposer(id, profile.id)
   const access = edit ? keys.ticketEdit(id) : keys.ticketView(id)
   const query = useQuery({
     queryKey: [...access, profile.role],
@@ -133,6 +135,7 @@ function TicketAccess({
   const actions = ticketActions(profile, query.data)
   return (
     <TicketDetailPage
+      composer={composer}
       priorityForm={
         actions.canManage && <PriorityForm current={query.data.priority} change={priorityChange} />
       }
