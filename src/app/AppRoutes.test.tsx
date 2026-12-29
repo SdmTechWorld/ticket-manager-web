@@ -827,3 +827,95 @@ test.each(['avant envoi', 'après correction'] as const)(
     expect(await screen.findByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue(draft)
   },
 )
+
+const statusUrl = env.apiBasePath + detail + '/status'
+test.each([
+  ['AGENT', 'OPEN', 'Passer en cours', 'IN_PROGRESS', 'En cours'],
+  ['ADMIN', 'IN_PROGRESS', 'Marquer comme résolu', 'RESOLVED', 'Résolu'],
+  ['AGENT', 'RESOLVED', 'Clôturer le ticket', 'CLOSED', 'Clôturé'],
+  ['ADMIN', 'RESOLVED', 'Rouvrir le ticket', 'OPEN', 'Ouvert'],
+  ['AGENT', 'CLOSED', 'Rouvrir le ticket', 'OPEN', 'Ouvert'],
+] as const)('%s change le statut de %s avec « %s »', async (role, from, action, to, label) => {
+  const user = userEvent.setup()
+  const client = createQueryClient()
+  const keys = queryKeys(account.id)
+  client.setQueryData(keys.tickets({ status: 'OPEN' }), { items: [] })
+  client.setQueryData(keys.dashboard, {})
+  const bodies: unknown[] = []
+  const agent = crypto.randomUUID()
+  const data = { ...unassigned, status: from, assignedTo: agent }
+  server.use(
+    http.get(env.apiBasePath + detail, () => HttpResponse.json(data)),
+    http.patch(statusUrl, async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json({ ...data, status: to })
+    }),
+  )
+  visit(detail, role, undefined, client)
+  const group = await screen.findByRole('group', { name: 'Changer le statut' })
+  expect(group.querySelectorAll('button')).toHaveLength(from === 'RESOLVED' ? 2 : 1)
+  const button = screen.getByRole('button', { name: action })
+  button.focus()
+  await user.keyboard('{Enter}')
+  expect(await screen.findByText(label)).toBeVisible()
+  expect(bodies).toStrictEqual([{ status: to }])
+  expect(screen.getByText(agent)).toBeVisible()
+  expect(client.getQueryState(keys.dashboard)?.isInvalidated).toBe(true)
+  expect(client.getQueryState(keys.tickets({ status: 'OPEN' }))?.isInvalidated).toBe(true)
+})
+
+test.each([
+  ['CUSTOMER', 'OPEN'],
+  ['AGENT', 'UNKNOWN'],
+] as const)('aucune transition pour %s en %s', async (role, status) => {
+  server.use(http.get(env.apiBasePath + detail, () => HttpResponse.json({ ...unassigned, status })))
+  visit(detail, role)
+  expect(await screen.findByRole('heading', { name: 'VPN' })).toBeVisible()
+  expect(screen.queryByRole('group', { name: 'Changer le statut' })).toBeNull()
+})
+
+test('recharge le statut après un conflit sans perdre le brouillon d’affectation', async () => {
+  const user = userEvent.setup()
+  let status = 'OPEN'
+  server.use(
+    http.get(env.apiBasePath + detail, () => HttpResponse.json({ ...unassigned, status })),
+    http.patch(statusUrl, () => {
+      status = 'RESOLVED'
+      return new HttpResponse(null, { status: 409 })
+    }),
+  )
+  visit(detail, 'AGENT')
+  const draft = crypto.randomUUID()
+  await user.click(await screen.findByRole('textbox', { name: 'UUID de l’agent' }))
+  await user.paste(draft)
+  await user.click(screen.getByRole('button', { name: 'Passer en cours' }))
+  expect(await screen.findByText('Résolu')).toBeVisible()
+  expect(await screen.findByRole('alert')).toHaveTextContent(/conflit/)
+  expect(screen.getByDisplayValue(draft)).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Rouvrir le ticket' })).toBeEnabled()
+})
+
+test('refuse une réponse incohérente et bloque les changements simultanés', async () => {
+  const user = userEvent.setup()
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  server.use(
+    http.patch(statusUrl, async () => {
+      await pending
+      return HttpResponse.json({ ...unassigned, status: 'CLOSED' })
+    }),
+  )
+  visitAssignment('AGENT')
+  try {
+    await user.click(await screen.findByRole('button', { name: 'Passer en cours' }))
+    expect(screen.getByRole('button', { name: 'Passer en cours' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'M’affecter' })).toBeDisabled()
+  } finally {
+    finish()
+  }
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(screen.getByText('Ouvert')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Passer en cours' })).toBeEnabled()
+})

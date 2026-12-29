@@ -17,7 +17,7 @@ export function AssignmentForm({
     formState: { errors },
     clearErrors,
   } = assignment.form
-  const { assign, pending, error, success, reset } = assignment
+  const { assign, pending, saving, error, success, reset } = assignment
   const current = typeof assignedTo === 'string' ? assignedTo.toLowerCase() : null
   function change(target: string | null) {
     clearErrors()
@@ -69,9 +69,9 @@ export function AssignmentForm({
           {error}
         </p>
       )}
-      {(pending || success) && (
+      {(saving || success) && (
         <p role="status" className="text-sm">
-          {pending ? 'Mise à jour…' : 'Affectation mise à jour.'}
+          {saving ? 'Mise à jour…' : 'Affectation mise à jour.'}
         </p>
       )}
     </form>

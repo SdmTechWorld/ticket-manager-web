@@ -1,3 +1,5 @@
+import { StatusActions } from '@/features/tickets/StatusActions'
+import { useTicketStatus } from '@/features/tickets/useTicketStatus'
 import { useTicketAssignment } from '@/features/tickets/useTicketAssignment'
 import { AssignmentForm } from '@/features/tickets/AssignmentForm'
 import { useTicketLocation } from './ticketLocation'
@@ -86,6 +88,7 @@ function TicketAccess({
   deletion,
 }: TicketGateProps & { deletion: TicketDeletion }) {
   const keys = queryKeys(profile.id)
+  const statusChange = useTicketStatus(id, profile)
   const assignment = useTicketAssignment(id, profile)
   const access = edit ? keys.ticketEdit(id) : keys.ticketView(id)
   const query = useQuery({
@@ -130,6 +133,11 @@ function TicketAccess({
     )
   return (
     <TicketDetailPage
+      statusActions={
+        profile.role !== 'CUSTOMER' && (
+          <StatusActions current={query.data.status} change={statusChange} />
+        )
+      }
       assignment={
         profile.role !== 'CUSTOMER' && (
           <AssignmentForm
