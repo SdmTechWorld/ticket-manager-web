@@ -44,6 +44,7 @@ Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 
 Une fois l’accès au ticket vérifié, le fil affiche les commentaires par pages de 20, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
 Chaque commentaire indique « Vous » pour le compte connecté ou l’UUID de son auteur. Sa date et son heure utilisent le fuseau local du navigateur.
+Un refus de lecture ou d’envoi (403 ou 404) efface le fil et son brouillon et déclenche une nouvelle vérification du ticket. En cas de panne réseau, la saisie reste en mémoire sur le ticket ouvert pour le compte courant. L’envoi doit être relancé manuellement.
 Le créateur et le personnel peuvent commenter même après clôture. Le formulaire retire les espaces aux extrémités et préserve les sauts de ligne internes. Il accepte de 1 à 2 000 points de code Unicode et ouvre la dernière page actualisée après confirmation de la création.
 
 Les actions de suivi sont réservées aux agents et administrateurs. Après un conflit HTTP 409, la page recharge le ticket et adapte les actions au statut reçu, sans renvoyer automatiquement la modification.

@@ -5,7 +5,6 @@ import { FormField } from '@/components/ui/form-field'
 import { useQuery } from '@tanstack/react-query'
 import { MessageSquare } from 'lucide-react'
 import { api } from '@/api/client'
-import { normalizeApiError } from '@/api/errors'
 import type { CommentPage } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
 import { Card } from '@/components/ui/card'
@@ -53,15 +52,23 @@ async function loadLastPage(ticketId: string, signal: AbortSignal) {
   return first.pages > 1 ? loadComments(ticketId, first.pages - 1, signal) : first
 }
 
-export function CommentThread({
-  ticketId,
-  userId,
-  composer,
-}: {
+type ThreadProps = {
   ticketId: string
   userId: string
   composer: CommentComposer
-}) {
+}
+
+export function CommentThread(props: ThreadProps) {
+  if (props.composer.unavailable)
+    return (
+      <Card aria-label="Fil de discussion" className="p-5 sm:p-7">
+        <p role="alert">Cette discussion est indisponible.</p>
+      </Card>
+    )
+  return <VisibleThread {...props} />
+}
+
+function VisibleThread({ ticketId, userId, composer }: ThreadProps) {
   const heading = useRef<HTMLHeadingElement>(null)
   function navigate(page: number) {
     composer.setPage(page)
@@ -71,33 +78,37 @@ export function CommentThread({
   const query = useQuery({
     queryKey:
       page === 'last' ? composer.lastPageKey : queryKeys(userId).comments(ticketId, { page, size }),
-    queryFn: ({ signal }) =>
-      page === 'last' ? loadLastPage(ticketId, signal) : loadComments(ticketId, page, signal),
+    queryFn: async ({ signal }) => {
+      try {
+        return await (page === 'last'
+          ? loadLastPage(ticketId, signal)
+          : loadComments(ticketId, page, signal))
+      } catch (cause) {
+        if (!signal.aborted) void composer.handleError(cause)
+        throw cause
+      }
+    },
     staleTime: 0,
     gcTime: 0,
   })
-  const status = query.isError ? normalizeApiError(query.error)?.status : undefined
-  const hidden = status === 403 || status === 404
   return (
     <Card aria-label="Fil de discussion" className="grid gap-4 p-5 sm:p-7">
       <h2 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold">
         <MessageSquare aria-hidden size={20} />
         Fil de discussion
       </h2>
-      {query.isPending || query.isFetching ? (
+      {query.isPaused ? (
+        <p role="status">Chargement suspendu. En attente de connexion…</p>
+      ) : query.isPending || query.isFetching ? (
         <p role="status" className="text-sm text-muted-foreground">
           Chargement des commentaires…
         </p>
       ) : query.isError ? (
-        hidden ? (
-          <p role="alert">Cette discussion est indisponible.</p>
-        ) : (
-          <Feedback
-            state="error"
-            message="Impossible de charger les commentaires."
-            onRetry={() => void query.refetch()}
-          />
-        )
+        <Feedback
+          state="error"
+          message="Impossible de charger les commentaires."
+          onRetry={() => void query.refetch()}
+        />
       ) : query.data.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun commentaire pour le moment.</p>
       ) : (
@@ -161,45 +172,43 @@ export function CommentThread({
           )}
         </>
       )}
-      {!hidden && (
-        <form
-          className="grid gap-3 border-t pt-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            composer.send()
-          }}
-        >
-          <FormField
-            as="textarea"
-            name="content"
-            label="Votre commentaire"
-            required
-            value={composer.draft}
-            readOnly={composer.pending}
-            onChange={(event) => composer.change(event.target.value)}
-            hint={composer.length + ' / 2 000 caractères'}
-            error={
-              composer.length > 2000
-                ? 'Limitez votre commentaire à 2 000 caractères.'
-                : composer.error
-            }
-          />
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <span
-              role="status"
-              className="text-sm max-sm:order-first max-sm:w-full max-sm:text-center"
-            >
-              {composer.sent && 'Commentaire envoyé.'}
-            </span>
-            <Button
-              type="submit"
-              disabled={composer.pending || !composer.length || composer.length > 2000}
-            >
-              {composer.pending ? 'Envoi en cours…' : 'Envoyer le commentaire'}
-            </Button>
-          </div>
-        </form>
-      )}
+      <form
+        className="grid gap-3 border-t pt-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          composer.send()
+        }}
+      >
+        <FormField
+          as="textarea"
+          name="content"
+          label="Votre commentaire"
+          required
+          value={composer.draft}
+          readOnly={composer.pending}
+          onChange={(event) => composer.change(event.target.value)}
+          hint={composer.length + ' / 2 000 caractères'}
+          error={
+            composer.length > 2000
+              ? 'Limitez votre commentaire à 2 000 caractères.'
+              : composer.error
+          }
+        />
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <span
+            role="status"
+            className="text-sm max-sm:order-first max-sm:w-full max-sm:text-center"
+          >
+            {composer.sent && 'Commentaire envoyé.'}
+          </span>
+          <Button
+            type="submit"
+            disabled={composer.pending || !composer.length || composer.length > 2000}
+          >
+            {composer.pending ? 'Envoi en cours…' : 'Envoyer le commentaire'}
+          </Button>
+        </div>
+      </form>
     </Card>
   )
 }
