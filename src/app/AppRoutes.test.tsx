@@ -27,10 +27,10 @@ function visit(
   from?: unknown,
   client = createQueryClient(),
 ) {
-  function tree(current?: Profile['role']) {
+  function tree(current?: Profile['role'], id = account.id) {
     return (
       <QueryClientProvider client={client}>
-        <CurrentUser.Provider value={current ? { ...account, role: current } : null}>
+        <CurrentUser.Provider value={current ? { ...account, id, role: current } : null}>
           <MemoryRouter
             initialEntries={[from === undefined ? pathname : { pathname, state: { from } }]}
           >
@@ -42,7 +42,7 @@ function visit(
     )
   }
   const view = render(tree(role))
-  return (next: Profile['role']) => view.rerender(tree(next))
+  return (next: Profile['role'], id = account.id) => view.rerender(tree(next, id))
 }
 
 test.each([
@@ -1343,4 +1343,88 @@ test('pagine le fil au clavier et rejoint la dernière page recalculée après c
   expect(await thread.findByText('Réponse suivante')).toBeVisible()
   expect(thread.getAllByRole('listitem')).toHaveLength(2)
   expect(pages).toEqual([0, 1, 0, 0, 2, 0, 2])
+})
+
+test.each([403, 404])(
+  'une lecture refusée (%i) efface toutes les pages du fil concerné',
+  async (status) => {
+    const client = createQueryClient()
+    const keys = queryKeys(account.id)
+    const other = queryKeys(crypto.randomUUID()).comments(ticket)
+    client.setQueryData(other, { items: [] })
+    const user = userEvent.setup()
+    let reads = 0
+    server.use(
+      closedTicket,
+      http.get(threadUrl, () => {
+        reads++
+        return reads === 1
+          ? HttpResponse.json({ items: [{ content: 'Message privé' }] })
+          : HttpResponse.json({ detail: 'Erreur privée' }, { status })
+      }),
+    )
+    visit(detail, 'CUSTOMER', undefined, client)
+    expect(await screen.findByText('Message privé')).toBeVisible()
+    await user.type(screen.getByRole('textbox', { name: 'Votre commentaire' }), 'Brouillon privé')
+    client.setQueryData(keys.comments(ticket, { page: 3 }), { items: [{ content: 'Autre page' }] })
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: keys.comments(ticket) })
+    })
+    expect(await screen.findByText('Cette discussion est indisponible.')).toBeVisible()
+    expect(screen.queryByText(/privé/)).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Votre commentaire' })).toBeNull()
+    expect(client.getQueriesData({ queryKey: keys.comments(ticket) })).toEqual([])
+    expect(client.getQueryData(other)).toEqual({ items: [] })
+    expect(reads).toBe(2)
+  },
+)
+
+test('masque les messages pendant la relecture et conserve le brouillon pour réessayer', async () => {
+  const client = createQueryClient()
+  const user = userEvent.setup()
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  let reads = 0
+  server.use(
+    closedTicket,
+    http.get(threadUrl, async () => {
+      if (++reads === 1) return HttpResponse.json({ items: [{ content: 'Ancien message' }] })
+      if (reads === 2) {
+        await pending
+        return new HttpResponse(null, { status: 400 })
+      }
+      return HttpResponse.json({ items: [{ content: 'Fil actualisé' }] })
+    }),
+  )
+  visit(detail, 'CUSTOMER', undefined, client)
+  await screen.findByText('Ancien message')
+  const input = screen.getByRole('textbox', { name: 'Votre commentaire' })
+  await user.type(input, 'À garder')
+  try {
+    void client.invalidateQueries({ queryKey: queryKeys(account.id).comments(ticket) })
+    expect(await screen.findByText('Chargement des commentaires…')).toBeVisible()
+    expect(screen.queryByText('Ancien message')).toBeNull()
+  } finally {
+    finish()
+  }
+  await user.click(await screen.findByRole('button', { name: 'Réessayer' }))
+  expect(await screen.findByText('Fil actualisé')).toBeVisible()
+  expect(input).toHaveValue('À garder')
+})
+
+test('un autre compte de même rôle ne récupère pas la saisie après une panne réseau', async () => {
+  const user = userEvent.setup()
+  server.use(
+    closedTicket,
+    http.post(threadUrl, () => HttpResponse.error()),
+  )
+  const changeAccount = visit(detail, 'AGENT')
+  await user.type(await screen.findByRole('textbox', { name: 'Votre commentaire' }), 'Privé')
+  await user.click(screen.getByRole('button', { name: 'Envoyer le commentaire' }))
+  await screen.findByText(/Impossible de joindre le serveur/)
+  changeAccount('AGENT', crypto.randomUUID())
+  expect(await screen.findByRole('textbox', { name: 'Votre commentaire' })).toHaveValue('')
+  expect(screen.queryByText(/Impossible de joindre le serveur/)).toBeNull()
 })

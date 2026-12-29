@@ -64,7 +64,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P8-02 Envoyer un commentaire
 - [x] P8-03 Afficher auteur et date
 - [x] P8-04 Paginer les commentaires
-- [ ] P8-05 Traiter visibilité, chargement et erreurs
+- [x] P8-05 Traiter visibilité, chargement et erreurs
 
 ## 9. [Recherche et pagination](specs/09-search-filtering.md)
 
