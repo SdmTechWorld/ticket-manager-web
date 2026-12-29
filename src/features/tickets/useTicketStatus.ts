@@ -4,18 +4,6 @@ import type { Profile } from '@/features/auth/session'
 import { useTicketPatch } from './useTicketPatch'
 
 type Status = StatusRequest['status']
-const transitions: Record<Status, Status[]> = {
-  OPEN: ['IN_PROGRESS'],
-  IN_PROGRESS: ['RESOLVED'],
-  RESOLVED: ['CLOSED', 'OPEN'],
-  CLOSED: ['OPEN'],
-}
-export function nextStatuses(current: TicketResponse['status']) {
-  return typeof current === 'string' && Object.hasOwn(transitions, current)
-    ? transitions[current]
-    : []
-}
-
 export function useTicketStatus(id: string, profile: Profile) {
   const { submit, pending, saving, error, success } = useTicketPatch(
     id,
@@ -41,7 +29,7 @@ export function useTicketStatus(id: string, profile: Profile) {
     success,
     error:
       error?.status === 409
-        ? 'Ce changement de statut est en conflit avec la version actuelle du ticket.'
+        ? 'Le changement de statut a été refusé en raison d’un conflit. Vérifiez le statut actualisé avant de choisir une autre action.'
         : (error?.fieldErrors.get('status')?.join(' ') ?? error?.message),
   }
 }

@@ -1,3 +1,4 @@
+import { ticketActions } from '@/features/tickets/ticketActions'
 import { PriorityForm } from '@/features/tickets/PriorityForm'
 import { useTicketPriority } from '@/features/tickets/useTicketPriority'
 import { StatusActions } from '@/features/tickets/StatusActions'
@@ -103,14 +104,9 @@ function TicketAccess({
     queryFn: async ({ signal }) => {
       const { data } = await api.get<TicketResponse>('/tickets/' + id, { signal })
       if (typeof data?.id !== 'string' || data.id.toLowerCase() !== id.toLowerCase()) return 404
-      if (profile.role === 'CUSTOMER') {
-        if (
-          typeof data.createdBy !== 'string' ||
-          data.createdBy.toLowerCase() !== profile.id.toLowerCase()
-        )
-          return 404
-        if (edit && data.status !== 'OPEN') return 403
-      }
+      const actions = ticketActions(profile, data)
+      if (!actions.canView) return 404
+      if (edit && !actions.canEdit) return 403
       return data
     },
   })
@@ -134,29 +130,26 @@ function TicketAccess({
     return (
       <TicketFormPage key={profile.id + id} userId={profile.id} ticket={{ ...query.data, id }} />
     )
+  const actions = ticketActions(profile, query.data)
   return (
     <TicketDetailPage
       priorityForm={
-        profile.role !== 'CUSTOMER' && (
-          <PriorityForm current={query.data.priority} change={priorityChange} />
-        )
+        actions.canManage && <PriorityForm current={query.data.priority} change={priorityChange} />
       }
       statusActions={
-        profile.role !== 'CUSTOMER' && (
-          <StatusActions current={query.data.status} change={statusChange} />
-        )
+        actions.canManage && <StatusActions targets={actions.targets} change={statusChange} />
       }
       assignment={
-        profile.role !== 'CUSTOMER' && (
+        actions.canManage && (
           <AssignmentForm
             assignment={assignment}
             assignedTo={query.data.assignedTo}
-            self={profile.role === 'AGENT' ? profile.id : undefined}
+            self={actions.self}
           />
         )
       }
-      deletion={profile.role === 'ADMIN' ? deletion : undefined}
-      canEdit={profile.role !== 'CUSTOMER' || query.data.status === 'OPEN'}
+      deletion={actions.canDelete ? deletion : undefined}
+      canEdit={actions.canEdit}
       ticket={query.data}
       userId={profile.id}
     />
