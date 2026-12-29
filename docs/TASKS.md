@@ -60,7 +60,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 ## 8. [Conversations](specs/08-comments.md)
 
-- [ ] P8-01 Charger le fil de discussion
+- [x] P8-01 Charger le fil de discussion
 - [ ] P8-02 Envoyer un commentaire
 - [ ] P8-03 Afficher auteur et date
 - [ ] P8-04 Paginer les commentaires

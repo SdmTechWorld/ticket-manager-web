@@ -42,6 +42,8 @@ Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
+Une fois l’accès au ticket vérifié, le fil affiche les 20 premiers commentaires, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
+
 Les actions de suivi sont réservées aux agents et administrateurs. Après un conflit HTTP 409, la page recharge le ticket et adapte les actions au statut reçu, sans renvoyer automatiquement la modification.
 
 Depuis le détail, les agents et administrateurs choisissent une nouvelle priorité puis confirment avec « Modifier la priorité ». La requête `PATCH /tickets/{id}/priority` envoie uniquement `priority` et conserve le statut du ticket.
