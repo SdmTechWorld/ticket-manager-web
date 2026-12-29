@@ -54,7 +54,7 @@ export function TicketListPage({ userId }: { userId: string }) {
       return { ...data, items: data.items }
     },
   })
-  const total = query.data?.totalElements
+  const total = query.isFetching ? undefined : query.data?.totalElements
   return (
     <>
       <title>{'Tickets · ' + env.appName}</title>
@@ -67,7 +67,7 @@ export function TicketListPage({ userId }: { userId: string }) {
           </span>
         )}
       </div>
-      {query.isPending ? (
+      {query.isPending || query.isFetching ? (
         loading
       ) : query.isError ? (
         <Feedback

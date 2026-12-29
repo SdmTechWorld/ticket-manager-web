@@ -1,3 +1,4 @@
+import { refreshTicketQueries, refreshTicketSummaries } from './ticketCache'
 import { canManageTickets } from './ticketActions'
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
 import { normalizeApiError } from '@/api/errors'
@@ -19,21 +20,22 @@ export function useTicketPatch<T>(
     mutationKey,
     networkMode: 'always',
     mutationFn,
-    onSuccess(data) {
+    onMutate: () => client.getQueryState(view),
+    onSuccess(data, _value, before) {
       onSaved?.()
       const state = client.getQueryState(view)
       if (
+        // Si le détail a changé pendant le PATCH, seul le serveur peut départager les versions.
+        state === before &&
         state?.status === 'success' &&
         state.fetchStatus === 'idle' &&
         typeof state.data === 'object'
       ) {
         client.setQueryData(view, data)
       } else {
-        void client.cancelQueries({ queryKey: view })
-        void client.invalidateQueries({ queryKey: view })
+        void refreshTicketQueries(client, view)
       }
-      void client.invalidateQueries({ queryKey: keys.ticketLists })
-      void client.invalidateQueries({ queryKey: keys.dashboard })
+      refreshTicketSummaries(client, keys)
     },
     async onError(cause) {
       const status = normalizeApiError(cause)?.status
@@ -45,9 +47,8 @@ export function useTicketPatch<T>(
         void refreshProfile(client, profile.id)
       }
       if (status === 403 || status === 404 || status === 409) {
-        // Un GET lancé avant le refus peut encore contenir la version obsolète.
-        await client.cancelQueries({ queryKey: view })
-        await client.invalidateQueries({ queryKey: view })
+        if (status === 409) refreshTicketSummaries(client, keys)
+        await refreshTicketQueries(client, view)
       }
     },
   })

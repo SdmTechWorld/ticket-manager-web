@@ -1,3 +1,4 @@
+import { refreshTicketQueries, refreshTicketSummaries } from './ticketCache'
 import { priorities } from './priorities'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -77,14 +78,8 @@ export function TicketFormPage({
     mutationFn: (values: CreateTicketRequest) =>
       ticket ? updateTicket(ticket.id, values) : createTicket(values),
     onSuccess() {
-      if (ticket) {
-        const detail = { queryKey: keys.ticketView(ticket.id) }
-        // Un premier GET lancé avant la fin du PUT peut encore renvoyer l’ancienne version.
-        void client.cancelQueries(detail)
-        void client.invalidateQueries(detail)
-      }
-      void client.invalidateQueries({ queryKey: keys.ticketLists })
-      void client.invalidateQueries({ queryKey: keys.dashboard })
+      if (ticket) void refreshTicketQueries(client, keys.ticketView(ticket.id))
+      refreshTicketSummaries(client, keys)
     },
   })
   const submit = handleSubmit((values) => {

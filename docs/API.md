@@ -91,10 +91,16 @@ Le fournisseur TanStack Query conserve les données en mémoire. Elles restent
 fraîches 30 secondes. Utiliser `queryKeys(userId)` de `@/api/queryKeys` avec
 l’identifiant du compte connecté, jamais son jeton. Passer les mêmes paramètres
 à `keys.tickets(params)` et à Axios, y compris les filtres, le tri et la page.
-Après une mutation réussie, invalider les listes concernées avec
-`queryClient.invalidateQueries({ queryKey: keys.ticketLists })` ou
-`keys.userLists`, ainsi que `keys.dashboard`. Le préfixe `keys.ticket(id)`
-inclut les commentaires du ticket.
+Après une mutation de ticket, `refreshTicketSummaries` annule les lectures
+en cours pour toutes les listes filtrées du compte et ses statistiques.
+Les vues actives sont rechargées et les autres sont invalidées. Une suppression
+retire aussi les résultats inactifs, le détail et ses commentaires du cache.
+Le préfixe `keys.ticket(id)` inclut les commentaires du ticket.
+
+Une réponse PATCH met à jour le détail uniquement si sa version en cache
+est restée inchangée pendant la requête. Sinon, `refreshTicketQueries` relit
+le détail sans réinitialiser le formulaire de modification. Pour une mutation
+utilisateur, invalider `keys.userLists` et `keys.dashboard`.
 
 Laisser Axios propager ses erreurs jusqu’à TanStack Query. Une lecture peut
 être retentée une fois en cas de panne réseau, délai dépassé ou réponse 5xx.
