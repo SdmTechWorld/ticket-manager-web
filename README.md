@@ -42,6 +42,8 @@ Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
+Depuis le détail, les agents et administrateurs choisissent une nouvelle priorité puis confirment avec « Modifier la priorité ». La requête `PATCH /tickets/{id}/priority` envoie uniquement `priority` et conserve le statut du ticket.
+
 Les agents et administrateurs peuvent faire passer un ticket ouvert à « En cours », puis à « Résolu » et enfin à « Clôturé ». « Rouvrir le ticket » ramène un ticket résolu ou clôturé au statut « Ouvert ». La réponse de `PATCH /tickets/{id}/status` confirme le changement.
 
 Dans le détail, agents et administrateurs peuvent affecter le ticket par UUID ou retirer son agent. « M’affecter » est réservé aux agents. Le serveur vérifie le rôle du destinataire sans que le navigateur consulte `/users`.

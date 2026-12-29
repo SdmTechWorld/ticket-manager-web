@@ -1,3 +1,5 @@
+import { PriorityForm } from '@/features/tickets/PriorityForm'
+import { useTicketPriority } from '@/features/tickets/useTicketPriority'
 import { StatusActions } from '@/features/tickets/StatusActions'
 import { useTicketStatus } from '@/features/tickets/useTicketStatus'
 import { useTicketAssignment } from '@/features/tickets/useTicketAssignment'
@@ -89,6 +91,7 @@ function TicketAccess({
 }: TicketGateProps & { deletion: TicketDeletion }) {
   const keys = queryKeys(profile.id)
   const statusChange = useTicketStatus(id, profile)
+  const priorityChange = useTicketPriority(id, profile)
   const assignment = useTicketAssignment(id, profile)
   const access = edit ? keys.ticketEdit(id) : keys.ticketView(id)
   const query = useQuery({
@@ -133,6 +136,11 @@ function TicketAccess({
     )
   return (
     <TicketDetailPage
+      priorityForm={
+        profile.role !== 'CUSTOMER' && (
+          <PriorityForm current={query.data.priority} change={priorityChange} />
+        )
+      }
       statusActions={
         profile.role !== 'CUSTOMER' && (
           <StatusActions current={query.data.status} change={statusChange} />
