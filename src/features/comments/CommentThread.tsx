@@ -10,6 +10,8 @@ import { queryKeys } from '@/api/queryKeys'
 import { Card } from '@/components/ui/card'
 import { Feedback } from '@/components/ui/feedback'
 
+const localDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+
 const params = { page: 0, size: 20 }
 
 async function loadComments(ticketId: string, signal: AbortSignal) {
@@ -28,7 +30,16 @@ async function loadComments(ticketId: string, signal: AbortSignal) {
           comment.ticketId.toLowerCase() !== ticketId.toLowerCase()))
     )
       throw new Error('Commentaire invalide')
-    return { id: typeof comment.id === 'string' ? comment.id : undefined, content: comment.content }
+    const { id, content, authorId, createdAt } = comment
+    return {
+      id: typeof id === 'string' ? id : undefined,
+      content,
+      authorId: typeof authorId === 'string' ? authorId.trim() : undefined,
+      createdAt:
+        typeof createdAt === 'string' && Number.isFinite(Date.parse(createdAt))
+          ? createdAt
+          : undefined,
+    }
   })
   return { items, total: data.totalElements }
 }
@@ -78,9 +89,29 @@ export function CommentThread({
             {query.data.items.map((item, index) => (
               <li
                 key={item.id ?? index}
-                className="rounded-xl bg-accent px-4 py-3 leading-relaxed whitespace-pre-wrap wrap-anywhere"
+                className="grid gap-2 rounded-xl bg-accent px-4 py-3 wrap-anywhere"
               >
-                {item.content}
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                  <span className="font-semibold">
+                    {!item.authorId ? (
+                      'Auteur inconnu'
+                    ) : item.authorId.toLowerCase() === userId.toLowerCase() ? (
+                      'Vous'
+                    ) : (
+                      <code>{item.authorId}</code>
+                    )}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {item.createdAt ? (
+                      <time dateTime={item.createdAt}>
+                        {localDate.format(new Date(item.createdAt))}
+                      </time>
+                    ) : (
+                      'Date indisponible'
+                    )}
+                  </span>
+                </div>
+                <p className="leading-relaxed whitespace-pre-wrap">{item.content}</p>
               </li>
             ))}
           </ol>

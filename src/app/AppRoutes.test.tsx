@@ -1169,7 +1169,7 @@ test.each(['CUSTOMER', 'AGENT', 'ADMIN'] as const)(
     visit(detail, role)
     const thread = within(await screen.findByRole('region', { name: 'Fil de discussion' }))
     const messages = await thread.findAllByRole('listitem')
-    expect(messages.map((message) => message.textContent)).toEqual(
+    expect(messages.map((message) => within(message).getByRole('paragraph').textContent)).toEqual(
       items.map((item) => item.content),
     )
     expect(requests).toEqual(['?page=0&size=20'])
@@ -1231,7 +1231,7 @@ test.each(['CUSTOMER', 'AGENT', 'ADMIN'] as const)(
     expect(bodies).toEqual([{ content }])
     expect(input).toHaveValue('')
     const thread = within(screen.getByRole('region', { name: 'Fil de discussion' }))
-    expect((await thread.findByRole('listitem')).textContent).toBe(content)
+    expect((await thread.findByRole('paragraph')).textContent).toBe(content)
   },
 )
 
@@ -1262,4 +1262,36 @@ test('conserve le brouillon après échec réseau et revérification des droits'
     focusManager.setFocused(undefined)
   }
   expect(await screen.findByRole('textbox', { name: 'Votre commentaire' })).toHaveValue('💬 suite')
+})
+
+test('identifie les auteurs, affiche la date locale et laisse le HTML inerte', async () => {
+  const other = crypto.randomUUID()
+  const createdAt = '2026-07-01T23:45:00.123456Z'
+  const content = '<img src=x onerror="alert(1)">'
+  server.use(
+    closedTicket,
+    http.get(threadUrl, () =>
+      HttpResponse.json({
+        items: [
+          { authorId: account.id.toUpperCase(), createdAt, content },
+          { authorId: other, createdAt, content: 'Réponse' },
+          { createdAt: 'invalide', content: 'Sans métadonnées' },
+        ],
+      }),
+    ),
+  )
+  visit(detail, 'CUSTOMER')
+  const thread = within(await screen.findByRole('region', { name: 'Fil de discussion' }))
+  const [first, second, third] = await thread.findAllByRole('listitem')
+  expect(within(first).getByText('Vous')).toBeVisible()
+  expect(within(first).getByText(content)).toBeVisible()
+  expect(first.querySelector('img')).toBeNull()
+  const time = within(first).getByRole('time')
+  expect(time).toHaveAttribute('datetime', createdAt)
+  expect(time.textContent).toBe(
+    new Date(createdAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }),
+  )
+  expect(within(second).getByText(other)).toBeVisible()
+  expect(within(third).getByText('Auteur inconnu')).toBeVisible()
+  expect(within(third).getByText('Date indisponible')).toBeVisible()
 })
