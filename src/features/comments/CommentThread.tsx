@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { CommentComposer } from './useCommentComposer'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -12,11 +13,11 @@ import { Feedback } from '@/components/ui/feedback'
 
 const localDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 
-const params = { page: 0, size: 20 }
+const size = 20
 
-async function loadComments(ticketId: string, signal: AbortSignal) {
+async function loadComments(ticketId: string, page: number, signal: AbortSignal) {
   const { data } = await api.get<CommentPage>('/tickets/' + ticketId + '/comments', {
-    params,
+    params: { page, size },
     signal,
   })
   if (!Array.isArray(data?.items)) throw new Error('Fil de discussion invalide')
@@ -41,7 +42,15 @@ async function loadComments(ticketId: string, signal: AbortSignal) {
           : undefined,
     }
   })
-  return { items, total: data.totalElements }
+  const pages = data.totalPages ?? Math.ceil((data.totalElements ?? items.length) / size)
+  if (!Number.isSafeInteger(pages) || pages < 0) throw new Error('Pagination invalide')
+  return { items, page, pages }
+}
+
+// Le POST ne contient pas le nombre de pages. Relire le serveur après le 201.
+async function loadLastPage(ticketId: string, signal: AbortSignal) {
+  const first = await loadComments(ticketId, 0, signal)
+  return first.pages > 1 ? loadComments(ticketId, first.pages - 1, signal) : first
 }
 
 export function CommentThread({
@@ -53,9 +62,17 @@ export function CommentThread({
   userId: string
   composer: CommentComposer
 }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  function navigate(page: number) {
+    composer.setPage(page)
+    heading.current?.focus()
+  }
+  const page = composer.page
   const query = useQuery({
-    queryKey: queryKeys(userId).comments(ticketId, params),
-    queryFn: ({ signal }) => loadComments(ticketId, signal),
+    queryKey:
+      page === 'last' ? composer.lastPageKey : queryKeys(userId).comments(ticketId, { page, size }),
+    queryFn: ({ signal }) =>
+      page === 'last' ? loadLastPage(ticketId, signal) : loadComments(ticketId, page, signal),
     staleTime: 0,
     gcTime: 0,
   })
@@ -63,7 +80,7 @@ export function CommentThread({
   const hidden = status === 403 || status === 404
   return (
     <Card aria-label="Fil de discussion" className="grid gap-4 p-5 sm:p-7">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
+      <h2 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-lg font-semibold">
         <MessageSquare aria-hidden size={20} />
         Fil de discussion
       </h2>
@@ -115,10 +132,32 @@ export function CommentThread({
               </li>
             ))}
           </ol>
-          {typeof query.data.total === 'number' && query.data.total > query.data.items.length && (
-            <p className="text-sm text-muted-foreground">
-              {query.data.items.length} premiers commentaires sur {query.data.total}
-            </p>
+          {query.data.pages > 1 && (
+            <nav
+              aria-label="Pages des commentaires"
+              className="flex flex-wrap items-center justify-between gap-2"
+            >
+              <Button
+                variant="secondary"
+                disabled={query.data.page === 0}
+                onClick={() => navigate(query.data.page - 1)}
+              >
+                Précédente
+              </Button>
+              <span
+                role="status"
+                className="text-sm max-sm:order-first max-sm:w-full max-sm:text-center"
+              >
+                Page {query.data.page + 1} sur {query.data.pages}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={query.data.page + 1 >= query.data.pages}
+                onClick={() => navigate(query.data.page + 1)}
+              >
+                Suivante
+              </Button>
+            </nav>
           )}
         </>
       )}
@@ -146,7 +185,10 @@ export function CommentThread({
             }
           />
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <span role="status" className="text-sm">
+            <span
+              role="status"
+              className="text-sm max-sm:order-first max-sm:w-full max-sm:text-center"
+            >
               {composer.sent && 'Commentaire envoyé.'}
             </span>
             <Button

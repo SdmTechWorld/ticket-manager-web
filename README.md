@@ -42,9 +42,9 @@ Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
-Une fois l’accès au ticket vérifié, le fil affiche les 20 premiers commentaires, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
+Une fois l’accès au ticket vérifié, le fil affiche les commentaires par pages de 20, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
 Chaque commentaire indique « Vous » pour le compte connecté ou l’UUID de son auteur. Sa date et son heure utilisent le fuseau local du navigateur.
-Le créateur et le personnel peuvent commenter même après clôture. Le formulaire retire les espaces aux extrémités et préserve les sauts de ligne internes. Il accepte de 1 à 2 000 points de code Unicode et recharge le fil après confirmation de la création.
+Le créateur et le personnel peuvent commenter même après clôture. Le formulaire retire les espaces aux extrémités et préserve les sauts de ligne internes. Il accepte de 1 à 2 000 points de code Unicode et ouvre la dernière page actualisée après confirmation de la création.
 
 Les actions de suivi sont réservées aux agents et administrateurs. Après un conflit HTTP 409, la page recharge le ticket et adapte les actions au statut reçu, sans renvoyer automatiquement la modification.
 
