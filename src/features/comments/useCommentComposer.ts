@@ -4,22 +4,35 @@ import { api } from '@/api/client'
 import { normalizeApiError } from '@/api/errors'
 import type { CreateCommentRequest } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
+import { refreshProfile } from '@/features/auth/session'
+import { refreshTicketQueries } from '@/features/tickets/ticketCache'
 
 // TicketAccess reste monté pendant la vérification des droits au retour sur l’onglet.
 export function useCommentComposer(ticketId: string, userId: string) {
   const client = useQueryClient()
+  const keys = queryKeys(userId)
   const [draft, setDraft] = useState('')
   const mutation = useMutation({
     mutationFn: async (body: CreateCommentRequest) => {
       const response = await api.post('/tickets/' + ticketId + '/comments', body)
       if (response.status !== 201) throw new Error('Création non confirmée')
     },
-    onSuccess: async () => {
+    onSuccess() {
       setDraft('')
-      const filter = { queryKey: queryKeys(userId).comments(ticketId) }
-      // Une première lecture encore en cours peut précéder la création.
-      await client.cancelQueries(filter)
-      void client.invalidateQueries(filter)
+      void refreshTicketQueries(client, keys.comments(ticketId))
+    },
+    onError(cause) {
+      const status = normalizeApiError(cause)?.status
+      if (status !== 403 && status !== 404) return
+
+      client.removeQueries({ queryKey: keys.comments(ticketId) })
+      client.removeQueries({
+        queryKey: keys.root,
+        predicate: (query) => query.getObserversCount() === 0,
+      })
+      if (status === 403) void refreshProfile(client, userId)
+      // Effacer aussi le détail actif avant la relecture, même si celle-ci échoue.
+      return client.resetQueries({ queryKey: keys.ticketView(ticketId) })
     },
   })
   const content = draft.trim()
