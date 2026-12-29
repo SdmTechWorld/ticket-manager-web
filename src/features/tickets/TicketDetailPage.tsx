@@ -1,3 +1,4 @@
+import { CommentThread } from '@/features/comments/CommentThread'
 import type { TicketDeletion } from './useTicketDeletion'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -126,6 +127,7 @@ export function TicketDetailPage({
             </div>
           </dl>
         </Card>
+        {ticket.id && <CommentThread ticketId={ticket.id} userId={userId} />}
       </article>
     </>
   )

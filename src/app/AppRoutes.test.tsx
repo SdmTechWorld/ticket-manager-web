@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { focusManager, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, expect, test } from 'vitest'
@@ -146,6 +146,9 @@ test.each([
 const filters = '?q=acc%C3%A8s+VPN%26wifi&status=OPEN&sort=title%2Casc&page=3&size=20#liste'
 
 beforeEach(() => {
+  server.use(
+    http.get(env.apiBasePath + '/tickets/:id/comments', () => HttpResponse.json({ items: [] })),
+  )
   server.use(http.get(env.apiBasePath + '/tickets', () => HttpResponse.json({ items: [] })))
 })
 
@@ -236,7 +239,12 @@ test.each([
 test.each([403, 404])(
   'masque le contenu et le motif du refus HTTP %i sur un ticket',
   async (status) => {
+    let requests = 0
     server.use(
+      http.get(env.apiBasePath + detail + '/comments', () => {
+        requests++
+        return HttpResponse.json({ items: [] })
+      }),
       http.get(env.apiBasePath + detail, () =>
         HttpResponse.json({ detail: 'Détail confidentiel', id: ticket }, { status }),
       ),
@@ -244,6 +252,7 @@ test.each([403, 404])(
     visit(detail, 'CUSTOMER')
     expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeVisible()
     expect(screen.getByText('Erreur 404')).toBeVisible()
+    expect(requests).toBe(0)
     expect(screen.queryByText(/confidentiel/)).not.toBeInTheDocument()
     expect(screen.queryByText(ticket)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Retour à mon espace' })).toHaveAttribute(
@@ -1133,4 +1142,56 @@ test('un PATCH tardif ne remplace pas le statut plus récent lu pendant la modif
   )
   expect(screen.getByText('Résolu')).toBeVisible()
   expect(screen.queryByText('En cours')).toBeNull()
+})
+
+const threadUrl = env.apiBasePath + detail + '/comments'
+const closedTicket = http.get(env.apiBasePath + detail, () =>
+  HttpResponse.json({ id: ticket, createdBy: account.id, status: 'CLOSED' }),
+)
+
+test.each(['CUSTOMER', 'AGENT', 'ADMIN'] as const)(
+  'conserve pour %s l’ordre du fil après clôture, même à date égale',
+  async (role) => {
+    const requests: string[] = []
+    const items = ['Premier', 'Deuxième', '<b>Suite</b>\nMerci'].map((content, index) => ({
+      id: '00000000-0000-4000-8000-00000000000' + [1, 2, 0][index],
+      ticketId: ticket.toUpperCase(),
+      createdAt: index < 2 ? '2026-03-01T10:00:00Z' : '2026-03-01T10:00:01Z',
+      content,
+    }))
+    server.use(
+      closedTicket,
+      http.get(threadUrl, ({ request }) => {
+        requests.push(new URL(request.url).search)
+        return HttpResponse.json({ items })
+      }),
+    )
+    visit(detail, role)
+    const thread = within(await screen.findByRole('region', { name: 'Fil de discussion' }))
+    const messages = await thread.findAllByRole('listitem')
+    expect(messages.map((message) => message.textContent)).toEqual(
+      items.map((item) => item.content),
+    )
+    expect(requests).toEqual(['?page=0&size=20'])
+  },
+)
+
+test('rejette les messages d’un autre ticket puis permet de recharger le fil seul', async () => {
+  const user = userEvent.setup()
+  server.use(
+    closedTicket,
+    http.get(
+      threadUrl,
+      () =>
+        HttpResponse.json({
+          items: [{ ticketId: crypto.randomUUID(), content: 'Autre discussion' }],
+        }),
+      { once: true },
+    ),
+  )
+  visit(detail, 'AGENT')
+  expect(await screen.findByText('Impossible de charger les commentaires.')).toBeVisible()
+  expect(screen.queryByText('Autre discussion')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+  expect(await screen.findByText('Aucun commentaire pour le moment.')).toBeVisible()
 })
