@@ -1,16 +1,19 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '@/api/client'
 import { normalizeApiError } from '@/api/errors'
 import type { ListData, ListResponse } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
 import { Breadcrumbs } from '@/app/Breadcrumbs'
+import { FormField } from '@/components/ui/form-field'
 import { Feedback } from '@/components/ui/feedback'
 import { env } from '@/config/env'
 
 const TicketTable = lazy(() => import('./TicketTable'))
 const loading = <Feedback state="loading" message="Chargement des tickets…" />
+
+const maxSearchLength = 100
 
 function listParams(search: URLSearchParams) {
   const params: NonNullable<ListData['query']> = {}
@@ -19,7 +22,7 @@ function listParams(search: URLSearchParams) {
     return values.length === 1 ? values[0] : ''
   }
   const q = single('q').trim()
-  if (q && Array.from(q).length <= 100) params.q = q
+  if (q && Array.from(q).length <= maxSearchLength) params.q = q
   const status = single('status')
   if (status === 'OPEN' || status === 'IN_PROGRESS' || status === 'RESOLVED' || status === 'CLOSED')
     params.status = status
@@ -42,6 +45,30 @@ function listParams(search: URLSearchParams) {
 export function TicketListPage({ userId }: { userId: string }) {
   const [search] = useSearchParams()
   const params = listParams(search)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const applied = params.q ?? ''
+  const [input, setInput] = useState({ key: location.key, value: applied })
+  // Conserver les espaces de saisie après notre mise à jour, suivre les autres navigations.
+  if (input.key !== location.key) {
+    setInput({ key: location.key, value: input.value.trim() === applied ? input.value : applied })
+  }
+  const text = input.value.trim()
+  const tooLong = Array.from(text).length > maxSearchLength
+  const waiting = text !== applied && !tooLong
+
+  useEffect(() => {
+    if (!waiting) return
+    const timer = window.setTimeout(() => {
+      const next = new URLSearchParams(location.search)
+      if (input.value.trim()) next.set('q', input.value.trim())
+      else next.delete('q')
+      next.delete('page')
+      void navigate({ search: next.toString(), hash: location.hash }, { replace: true })
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [input.value, location, navigate, waiting])
+
   const query = useQuery({
     queryKey: queryKeys(userId).tickets(params),
     queryFn: async ({ signal }) => {
@@ -54,7 +81,7 @@ export function TicketListPage({ userId }: { userId: string }) {
       return { ...data, items: data.items }
     },
   })
-  const total = query.isFetching ? undefined : query.data?.totalElements
+  const total = waiting || query.isFetching ? undefined : query.data?.totalElements
   return (
     <>
       <title>{'Tickets · ' + env.appName}</title>
@@ -67,7 +94,17 @@ export function TicketListPage({ userId }: { userId: string }) {
           </span>
         )}
       </div>
-      {query.isPending || query.isFetching ? (
+      <FormField
+        type="search"
+        label="Rechercher des tickets"
+        name="q"
+        placeholder="Titre ou description"
+        wrapperClassName="mb-6 max-w-xl"
+        value={input.value}
+        onChange={(event) => setInput({ key: location.key, value: event.target.value })}
+        error={tooLong ? 'Limitez la recherche à 100 caractères.' : undefined}
+      />
+      {waiting || query.isPending || query.isFetching ? (
         loading
       ) : query.isError ? (
         <Feedback

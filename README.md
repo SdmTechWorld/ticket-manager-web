@@ -64,6 +64,7 @@ La page `/tickets/:id` affiche la description en texte brut et les dates du tick
 Sur `/tickets/new`, le titre et la description sont obligatoires. La priorité moyenne est appliquée par le serveur. Après confirmation de la création, le détail du ticket s’ouvre avec les paramètres de la liste.
 
 La page `/tickets` présente les résultats de `GET /tickets` en tableau ou en cartes sur mobile. Les dates de création sont en UTC. L’affectation indique « Vous », « Non affecté » ou l’identifiant de l’agent fourni par l’API.
+La recherche envoie `q` après 300 ms sans frappe. Elle accepte jusqu’à 100 caractères après suppression des espaces aux extrémités. Les caractères `%` et `_` sont littéraux. Modifier la recherche ramène à la première page sans perdre les autres filtres.
 
 Dans les pages de tickets, le fil d’Ariane et les liens de retour conservent
 les paramètres et l’ancre de la liste. Pour ouvrir un détail depuis la liste,
