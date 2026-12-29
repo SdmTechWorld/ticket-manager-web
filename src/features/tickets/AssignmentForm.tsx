@@ -1,4 +1,3 @@
-import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import type { TicketAssignment } from './useTicketAssignment'
@@ -17,7 +16,7 @@ export function AssignmentForm({
     handleSubmit,
     formState: { errors },
     clearErrors,
-  } = useForm<{ agent: string }>({ defaultValues: { agent: assignment.initialAgent } })
+  } = assignment.form
   const { assign, pending, error, success, reset } = assignment
   const current = typeof assignedTo === 'string' ? assignedTo.toLowerCase() : null
   function change(target: string | null) {

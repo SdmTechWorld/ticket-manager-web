@@ -133,7 +133,6 @@ function TicketAccess({
       assignment={
         profile.role !== 'CUSTOMER' && (
           <AssignmentForm
-            key={query.data.assignedTo ?? 'unassigned'}
             assignment={assignment}
             assignedTo={query.data.assignedTo}
             self={profile.role === 'AGENT' ? profile.id : undefined}

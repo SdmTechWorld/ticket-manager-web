@@ -1,3 +1,4 @@
+import { useForm } from 'react-hook-form'
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import { normalizeApiError } from '@/api/errors'
@@ -6,6 +7,7 @@ import { queryKeys } from '@/api/queryKeys'
 import { refreshProfile, type Profile } from '@/features/auth/session'
 
 export function useTicketAssignment(id: string, profile: Profile) {
+  const form = useForm<{ agent: string }>({ defaultValues: { agent: '' } })
   const client = useQueryClient()
   const keys = queryKeys(profile.id)
   const view = [...keys.ticketView(id), profile.role]
@@ -29,6 +31,7 @@ export function useTicketAssignment(id: string, profile: Profile) {
       return data
     },
     onSuccess(data) {
+      form.reset()
       const state = client.getQueryState(view)
       if (
         state?.status === 'success' &&
@@ -63,7 +66,7 @@ export function useTicketAssignment(id: string, profile: Profile) {
   }
   return {
     assign,
-    initialAgent: mutation.isError ? (mutation.variables ?? '') : '',
+    form,
     pending: useIsMutating({ mutationKey }) > 0,
     success: mutation.isSuccess,
     error:

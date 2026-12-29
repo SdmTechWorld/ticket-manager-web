@@ -757,6 +757,7 @@ test.each(['ADMIN', 'AGENT'] as const)(
     await user.paste(' ' + agent.toUpperCase() + ' ')
     await user.keyboard('{Enter}')
     expect(await screen.findByText(agent)).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue('')
     expect(bodies).toStrictEqual([{ assignedTo: agent }])
   },
 )
@@ -781,5 +782,48 @@ test.each([400, 409])(
     expect(await screen.findByRole('alert')).toHaveTextContent(/agent/)
     expect(screen.getByText('Non affecté')).toBeVisible()
     expect(screen.getByDisplayValue(target)).toBeEnabled()
+  },
+)
+
+test.each(['avant envoi', 'après correction'] as const)(
+  'préserve le brouillon d’affectation %s pendant la vérification des droits',
+  async (scenario) => {
+    const user = userEvent.setup()
+    visitAssignment('AGENT')
+    const input = await screen.findByRole('textbox', { name: 'UUID de l’agent' })
+    await user.click(input)
+    if (scenario === 'après correction') {
+      server.use(http.patch(assignUrl, () => new HttpResponse(null, { status: 400 })))
+      await user.paste(crypto.randomUUID())
+      await user.keyboard('{Enter}')
+      await screen.findByRole('alert')
+      await user.clear(input)
+    }
+    const draft = crypto.randomUUID().toUpperCase()
+    await user.paste(draft)
+    expect(input).toHaveValue(draft)
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    server.use(
+      http.get(env.apiBasePath + detail, async () => {
+        await pending
+        return HttpResponse.json(unassigned)
+      }),
+    )
+    try {
+      await act(async () => {
+        focusManager.setFocused(false)
+        focusManager.setFocused(true)
+      })
+      expect(await screen.findByText('Vérification de l’accès…')).toBeVisible()
+      expect(screen.queryByRole('textbox')).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'VPN' })).toBeNull()
+    } finally {
+      focusManager.setFocused(undefined)
+      finish()
+    }
+    expect(await screen.findByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue(draft)
   },
 )
