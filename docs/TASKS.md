@@ -56,7 +56,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P7-02 Implémenter les transitions de statut
 - [x] P7-03 Modifier la priorité
 - [x] P7-04 Adapter les actions au rôle et au statut
-- [ ] P7-05 Synchroniser les vues après mutation
+- [x] P7-05 Synchroniser les vues après mutation
 
 ## 8. [Conversations](specs/08-comments.md)
 

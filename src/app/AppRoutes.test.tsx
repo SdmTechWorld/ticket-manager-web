@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { focusManager, QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, useLocation } from 'react-router-dom'
@@ -1045,3 +1045,92 @@ test.each(['assign', 'priority'] as const)(
     expect(writes).toBe(1)
   },
 )
+
+test('une réponse tardive ne rétablit pas l’ancien statut dans les listes et statistiques', async () => {
+  const client = createQueryClient()
+  const keys = queryKeys(account.id)
+  const other = queryKeys(crypto.randomUUID())
+  const user = userEvent.setup()
+  const updated = { ...unassigned, status: 'IN_PROGRESS' }
+  const list = keys.tickets({ status: 'OPEN', page: 1 })
+  const inactive = keys.tickets({ priority: 'LOW' })
+  client.setQueryData(inactive, { items: [unassigned] })
+  client.setQueryData(other.dashboard, { open: 1 })
+  client.setQueryData(other.tickets(), { items: [unassigned] })
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  function observe<T>(queryKey: readonly unknown[], old: T, fresh: T) {
+    let reads = 0
+    const observer = new QueryObserver(client, {
+      queryKey,
+      queryFn: async () => {
+        if (++reads === 1) {
+          await pending
+          return old
+        }
+        return fresh
+      },
+    })
+    return observer.subscribe(() => {})
+  }
+  const stop = [
+    observe(keys.tickets(), { items: [unassigned] }, { items: [updated] }),
+    observe(list, { items: [unassigned] }, { items: [] }),
+    observe(keys.dashboard, { open: 1 }, { open: 0 }),
+  ]
+  server.use(http.patch(statusUrl, () => HttpResponse.json(updated)))
+  visitAssignment('AGENT', client)
+  try {
+    await user.click(await screen.findByRole('button', { name: 'Passer en cours' }))
+    expect(await screen.findByText('En cours')).toBeVisible()
+    release()
+    await act(async () => {
+      await pending
+    })
+    expect(client.getQueryData(keys.tickets())).toEqual({ items: [updated] })
+    expect(client.getQueryData(list)).toEqual({ items: [] })
+    expect(client.getQueryData(keys.dashboard)).toEqual({ open: 0 })
+    expect(client.getQueryState(inactive)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(other.dashboard)?.isInvalidated).toBe(false)
+    expect(client.getQueryState(other.tickets())?.isInvalidated).toBe(false)
+  } finally {
+    release()
+    stop.forEach((unsubscribe) => unsubscribe())
+  }
+})
+
+test('un PATCH tardif ne remplace pas le statut plus récent lu pendant la modification', async () => {
+  const user = userEvent.setup()
+  const client = createQueryClient()
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let current = 'OPEN'
+  server.use(
+    http.get(env.apiBasePath + detail, () => HttpResponse.json({ ...unassigned, status: current })),
+    http.patch(statusUrl, async () => {
+      await pending
+      return HttpResponse.json({ ...unassigned, status: 'IN_PROGRESS' })
+    }),
+  )
+  visit(detail, 'AGENT', undefined, client)
+  await user.click(await screen.findByRole('button', { name: 'Passer en cours' }))
+  try {
+    current = 'RESOLVED'
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: queryKeys(account.id).ticketView(ticket) })
+    })
+    expect(await screen.findByText('Résolu')).toBeVisible()
+  } finally {
+    release()
+  }
+  expect(await screen.findByText('Statut mis à jour.')).toBeVisible()
+  expect(client.getQueryData([...queryKeys(account.id).ticketView(ticket), 'AGENT'])).toMatchObject(
+    { status: 'RESOLVED' },
+  )
+  expect(screen.getByText('Résolu')).toBeVisible()
+  expect(screen.queryByText('En cours')).toBeNull()
+})

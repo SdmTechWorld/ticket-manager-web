@@ -1,3 +1,4 @@
+import { refreshTicketSummaries } from './ticketCache'
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '@/api/client'
@@ -22,10 +23,7 @@ export function useTicketDeletion(userId: string, id: string) {
     },
     onSuccess() {
       client.removeQueries({ queryKey: ticket })
-      for (const queryKey of [keys.ticketLists, keys.dashboard]) {
-        client.removeQueries({ queryKey, type: 'inactive' })
-        void client.invalidateQueries({ queryKey })
-      }
+      refreshTicketSummaries(client, keys, { deleted: true })
     },
     onError(cause) {
       const status = normalizeApiError(cause)?.status
