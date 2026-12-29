@@ -687,3 +687,143 @@ test('revient à la liste si le contrôle au retour sur l’onglet termine avant
   }
   expect(await screen.findByText('/tickets' + filters)).toBeVisible()
 })
+
+const assignUrl = env.apiBasePath + detail + '/assign'
+const unassigned = {
+  id: ticket,
+  title: 'VPN',
+  assignedTo: null,
+  createdBy: account.id,
+  status: 'OPEN',
+}
+function visitAssignment(role: Profile['role'], client = createQueryClient()) {
+  server.use(http.get(env.apiBasePath + detail, () => HttpResponse.json(unassigned)))
+  visit(detail, role, undefined, client)
+}
+
+test('le client voit l’affectation sans pouvoir la modifier', async () => {
+  visitAssignment('CUSTOMER')
+  expect(await screen.findByText('Non affecté')).toBeVisible()
+  expect(screen.queryByRole('form', { name: 'Gérer l’affectation' })).toBeNull()
+})
+
+test('un agent peut prendre le ticket puis retirer son affectation avec null', async () => {
+  const client = createQueryClient()
+  const keys = queryKeys(account.id)
+  client.setQueryData(keys.tickets({ status: 'OPEN' }), { items: [] })
+  client.setQueryData(keys.dashboard, {})
+  const user = userEvent.setup()
+  const bodies: unknown[] = []
+  server.use(
+    http.patch(assignUrl, async ({ request }) => {
+      const body = await request.json()
+      bodies.push(body)
+      return HttpResponse.json({
+        ...unassigned,
+        assignedTo: bodies.length === 1 ? account.id : null,
+      })
+    }),
+  )
+  visitAssignment('AGENT', client)
+  await user.click(await screen.findByRole('button', { name: 'M’affecter' }))
+  await screen.findByRole('button', { name: 'Retirer l’agent' })
+  expect(screen.getByText('Affectation').nextElementSibling).toHaveTextContent('Vous')
+  expect(client.getQueryState(keys.dashboard)?.isInvalidated).toBe(true)
+  expect(client.getQueryState(keys.tickets({ status: 'OPEN' }))?.isInvalidated).toBe(true)
+  await user.click(screen.getByRole('button', { name: 'Retirer l’agent' }))
+  expect(await screen.findByText('Non affecté')).toBeVisible()
+  expect(bodies).toStrictEqual([{ assignedTo: account.id }, { assignedTo: null }])
+})
+
+test.each(['ADMIN', 'AGENT'] as const)(
+  'valide l’UUID puis affecte au clavier pour %s',
+  async (role) => {
+    const agent = crypto.randomUUID()
+    const user = userEvent.setup()
+    const bodies: unknown[] = []
+    server.use(
+      http.patch(assignUrl, async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json({ ...unassigned, assignedTo: agent })
+      }),
+    )
+    visitAssignment(role)
+    const input = await screen.findByRole('textbox', { name: 'UUID de l’agent' })
+    if (role === 'ADMIN') expect(screen.queryByRole('button', { name: 'M’affecter' })).toBeNull()
+    await user.type(input, 'invalide{Enter}')
+    expect(await screen.findByText('Saisissez un UUID valide.')).toBeVisible()
+    expect(bodies).toHaveLength(0)
+    await user.clear(input)
+    await user.paste(' ' + agent.toUpperCase() + ' ')
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText(agent)).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue('')
+    expect(bodies).toStrictEqual([{ assignedTo: agent }])
+  },
+)
+
+test.each([400, 409])(
+  'conserve l’affectation si le serveur refuse un non-agent (%i)',
+  async (status) => {
+    const user = userEvent.setup()
+    const target = crypto.randomUUID()
+    server.use(
+      http.patch(assignUrl, () =>
+        HttpResponse.json(
+          { errors: [{ field: 'assignedTo', message: 'Ce compte n’est pas un agent.' }] },
+          { status },
+        ),
+      ),
+    )
+    visitAssignment('AGENT')
+    await user.click(await screen.findByRole('textbox', { name: 'UUID de l’agent' }))
+    await user.paste(target)
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/agent/)
+    expect(screen.getByText('Non affecté')).toBeVisible()
+    expect(screen.getByDisplayValue(target)).toBeEnabled()
+  },
+)
+
+test.each(['avant envoi', 'après correction'] as const)(
+  'préserve le brouillon d’affectation %s pendant la vérification des droits',
+  async (scenario) => {
+    const user = userEvent.setup()
+    visitAssignment('AGENT')
+    const input = await screen.findByRole('textbox', { name: 'UUID de l’agent' })
+    await user.click(input)
+    if (scenario === 'après correction') {
+      server.use(http.patch(assignUrl, () => new HttpResponse(null, { status: 400 })))
+      await user.paste(crypto.randomUUID())
+      await user.keyboard('{Enter}')
+      await screen.findByRole('alert')
+      await user.clear(input)
+    }
+    const draft = crypto.randomUUID().toUpperCase()
+    await user.paste(draft)
+    expect(input).toHaveValue(draft)
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    server.use(
+      http.get(env.apiBasePath + detail, async () => {
+        await pending
+        return HttpResponse.json(unassigned)
+      }),
+    )
+    try {
+      await act(async () => {
+        focusManager.setFocused(false)
+        focusManager.setFocused(true)
+      })
+      expect(await screen.findByText('Vérification de l’accès…')).toBeVisible()
+      expect(screen.queryByRole('textbox')).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'VPN' })).toBeNull()
+    } finally {
+      focusManager.setFocused(undefined)
+      finish()
+    }
+    expect(await screen.findByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue(draft)
+  },
+)

@@ -1,3 +1,5 @@
+import { useTicketAssignment } from '@/features/tickets/useTicketAssignment'
+import { AssignmentForm } from '@/features/tickets/AssignmentForm'
 import { useTicketLocation } from './ticketLocation'
 import { useTicketDeletion, type TicketDeletion } from '@/features/tickets/useTicketDeletion'
 import { TicketDetailPage } from '@/features/tickets/TicketDetailPage'
@@ -84,6 +86,7 @@ function TicketAccess({
   deletion,
 }: TicketGateProps & { deletion: TicketDeletion }) {
   const keys = queryKeys(profile.id)
+  const assignment = useTicketAssignment(id, profile)
   const access = edit ? keys.ticketEdit(id) : keys.ticketView(id)
   const query = useQuery({
     queryKey: [...access, profile.role],
@@ -127,6 +130,15 @@ function TicketAccess({
     )
   return (
     <TicketDetailPage
+      assignment={
+        profile.role !== 'CUSTOMER' && (
+          <AssignmentForm
+            assignment={assignment}
+            assignedTo={query.data.assignedTo}
+            self={profile.role === 'AGENT' ? profile.id : undefined}
+          />
+        )
+      }
       deletion={profile.role === 'ADMIN' ? deletion : undefined}
       canEdit={profile.role !== 'CUSTOMER' || query.data.status === 'OPEN'}
       ticket={query.data}
