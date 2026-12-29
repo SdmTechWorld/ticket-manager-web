@@ -53,7 +53,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 ## 7. [Cycle de vie](specs/07-ticket-workflow.md)
 
 - [x] P7-01 Affecter ou retirer un agent
-- [ ] P7-02 Implémenter les transitions de statut
+- [x] P7-02 Implémenter les transitions de statut
 - [ ] P7-03 Modifier la priorité
 - [ ] P7-04 Adapter les actions au rôle et au statut
 - [ ] P7-05 Synchroniser les vues après mutation

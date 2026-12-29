@@ -25,10 +25,12 @@ export function TicketDetailPage({
   ticket,
   userId,
   canEdit,
+  statusActions,
   assignment,
   deletion,
 }: {
   canEdit: boolean
+  statusActions?: ReactNode
   assignment?: ReactNode
   deletion?: TicketDeletion
   ticket: TicketResponse
@@ -96,6 +98,7 @@ export function TicketDetailPage({
               <dd>{ticket.assignedTo === null ? 'Non affecté' : account(ticket.assignedTo)}</dd>
             </div>
           </dl>
+          {statusActions}
           {assignment}
           <div className="p-5 sm:p-7">
             <h2 className="mb-3 text-lg font-semibold">Description</h2>
