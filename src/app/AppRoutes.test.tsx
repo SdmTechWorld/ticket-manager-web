@@ -1004,3 +1004,44 @@ test.each([200, 400, 409])(
     expect(screen.getByRole('button', { name: 'Modifier la priorité' })).toBeEnabled()
   },
 )
+
+test.each(['assign', 'priority'] as const)(
+  'réévalue les actions après un conflit sur %s',
+  async (action) => {
+    const user = userEvent.setup()
+    let reads = 0
+    let writes = 0
+    const agent = crypto.randomUUID()
+    server.use(
+      http.get(env.apiBasePath + detail, () =>
+        HttpResponse.json(
+          ++reads === 1
+            ? { ...unassigned, priority: 'LOW' }
+            : { ...unassigned, status: 'CLOSED', priority: 'HIGH', assignedTo: agent },
+        ),
+      ),
+      http.patch(env.apiBasePath + detail + '/' + action, () => {
+        writes++
+        return new HttpResponse(null, { status: 409 })
+      }),
+    )
+    visit(detail, 'AGENT')
+    await screen.findByRole('button', { name: 'Passer en cours' })
+    if (action === 'assign') await user.click(screen.getByRole('button', { name: 'M’affecter' }))
+    else {
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Nouvelle priorité' }),
+        'CRITICAL',
+      )
+      await user.click(screen.getByRole('button', { name: 'Modifier la priorité' }))
+    }
+    expect(await screen.findByRole('alert')).toHaveTextContent(/conflit/i)
+    expect(screen.getByText(agent)).toBeVisible()
+    expect(screen.getByText('Priorité').nextElementSibling).toHaveTextContent('Haute')
+    expect(screen.getByRole('button', { name: 'Rouvrir le ticket' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Passer en cours' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Retirer l’agent' })).toBeEnabled()
+    expect(reads).toBe(2)
+    expect(writes).toBe(1)
+  },
+)

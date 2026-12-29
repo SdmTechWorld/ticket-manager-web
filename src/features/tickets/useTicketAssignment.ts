@@ -42,7 +42,7 @@ export function useTicketAssignment(id: string, profile: Profile) {
     reset,
     error:
       error?.status === 409
-        ? 'Affectation refusée. Vérifiez que le compte est un agent et que le ticket peut lui être affecté.'
+        ? 'Conflit d’affectation. Vérifiez l’affectation actualisée et le rôle de l’agent avant de réessayer.'
         : error?.status === 404
           ? 'Ticket ou agent introuvable.'
           : (error?.fieldErrors.get('assignedTo')?.join(' ') ?? error?.message),

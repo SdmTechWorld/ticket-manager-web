@@ -1,6 +1,6 @@
-import type { TicketResponse } from '@/api/generated/types.gen'
+import type { StatusRequest } from '@/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
-import { nextStatuses, type useTicketStatus } from './useTicketStatus'
+import type { useTicketStatus } from './useTicketStatus'
 
 const labels = {
   IN_PROGRESS: 'Passer en cours',
@@ -9,14 +9,13 @@ const labels = {
   OPEN: 'Rouvrir le ticket',
 }
 export function StatusActions({
-  current,
+  targets,
   change,
 }: {
-  current: TicketResponse['status']
+  targets: StatusRequest['status'][]
   change: ReturnType<typeof useTicketStatus>
 }) {
-  const targets = nextStatuses(current)
-  if (!targets.length) return null
+  if (!targets.length && !change.error) return null
   return (
     <div
       role="group"
