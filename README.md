@@ -43,6 +43,7 @@ Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 
 Une fois l’accès au ticket vérifié, le fil affiche les 20 premiers commentaires, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
+Chaque commentaire indique « Vous » pour le compte connecté ou l’UUID de son auteur. Sa date et son heure utilisent le fuseau local du navigateur.
 Le créateur et le personnel peuvent commenter même après clôture. Le formulaire retire les espaces aux extrémités et préserve les sauts de ligne internes. Il accepte de 1 à 2 000 points de code Unicode et recharge le fil après confirmation de la création.
 
 Les actions de suivi sont réservées aux agents et administrateurs. Après un conflit HTTP 409, la page recharge le ticket et adapte les actions au statut reçu, sans renvoyer automatiquement la modification.
@@ -57,7 +58,7 @@ Seul un administrateur peut supprimer un ticket depuis son détail. Le dialogue 
 
 Depuis le détail, « Modifier le ticket » ouvre `/tickets/:id/edit`. Le client peut modifier ses tickets ouverts. Les agents et administrateurs peuvent intervenir quel que soit le statut. Seuls le titre et la description sont envoyés par `PUT`.
 
-La page `/tickets/:id` affiche la description en texte brut et les dates en UTC. Une nouvelle vérification de l’accès masque le contenu précédent. Un refus 403 ou 404 affiche « Page introuvable ».
+La page `/tickets/:id` affiche la description en texte brut et les dates du ticket en UTC. Une nouvelle vérification de l’accès masque le contenu précédent. Un refus 403 ou 404 affiche « Page introuvable ».
 
 Sur `/tickets/new`, le titre et la description sont obligatoires. La priorité moyenne est appliquée par le serveur. Après confirmation de la création, le détail du ticket s’ouvre avec les paramètres de la liste.
 
