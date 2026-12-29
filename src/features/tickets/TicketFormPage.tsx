@@ -1,3 +1,4 @@
+import { priorities } from './priorities'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -154,10 +155,11 @@ export function TicketFormPage({
               error={errors.priority?.message}
               {...register('priority')}
             >
-              <option value="LOW">Basse</option>
-              <option value="MEDIUM">Moyenne</option>
-              <option value="HIGH">Haute</option>
-              <option value="CRITICAL">Critique</option>
+              {Object.entries(priorities).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </FormField>
           )}
           {errors.root && (

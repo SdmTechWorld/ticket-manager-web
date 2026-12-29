@@ -912,6 +912,7 @@ test('refuse une réponse incohérente et bloque les changements simultanés', a
     await user.click(await screen.findByRole('button', { name: 'Passer en cours' }))
     expect(screen.getByRole('button', { name: 'Passer en cours' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'M’affecter' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Nouvelle priorité' })).toBeDisabled()
   } finally {
     finish()
   }
@@ -919,3 +920,87 @@ test('refuse une réponse incohérente et bloque les changements simultanés', a
   expect(screen.getByText('Ouvert')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Passer en cours' })).toBeEnabled()
 })
+
+const priorityUrl = env.apiBasePath + detail + '/priority'
+test.each([
+  ['AGENT', 'LOW', 'Basse', 'OPEN', 'Ouvert'],
+  ['ADMIN', 'MEDIUM', 'Moyenne', 'IN_PROGRESS', 'En cours'],
+  ['AGENT', 'HIGH', 'Haute', 'RESOLVED', 'Résolu'],
+  ['ADMIN', 'CRITICAL', 'Critique', 'CLOSED', 'Clôturé'],
+] as const)(
+  '%s applique la priorité %s sans changer le statut',
+  async (role, priority, label, status, statusLabel) => {
+    const user = userEvent.setup()
+    const client = createQueryClient()
+    const keys = queryKeys(account.id)
+    const list = keys.tickets({ priority: 'LOW' })
+    client.setQueryData(list, { items: [] })
+    client.setQueryData(keys.dashboard, {})
+    const data = { ...unassigned, status, priority: priority === 'LOW' ? 'HIGH' : 'LOW' }
+    const bodies: unknown[] = []
+    server.use(
+      http.get(env.apiBasePath + detail, () => HttpResponse.json(data)),
+      http.patch(priorityUrl, async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json({ ...data, priority })
+      }),
+    )
+    visit(detail, role, undefined, client)
+    const select = await screen.findByRole('combobox', { name: 'Nouvelle priorité' })
+    const save = screen.getByRole('button', { name: 'Modifier la priorité' })
+    expect(select).toHaveValue(data.priority)
+    expect(save).toBeDisabled()
+    await user.selectOptions(select, priority)
+    expect(bodies).toHaveLength(0)
+    save.focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('Priorité mise à jour.')).toBeVisible()
+    expect(bodies).toStrictEqual([{ priority }])
+    expect(screen.getByText('Priorité').nextElementSibling).toHaveTextContent(label)
+    expect(screen.getByText('Statut').nextElementSibling).toHaveTextContent(statusLabel)
+    expect(save).toBeDisabled()
+    expect(client.getQueryState(list)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(keys.dashboard)?.isInvalidated).toBe(true)
+  },
+)
+
+test('le client consulte la priorité sans pouvoir la modifier', async () => {
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({ ...unassigned, priority: 'HIGH' }),
+    ),
+  )
+  visit(detail, 'CUSTOMER')
+  expect(await screen.findByText('Haute')).toBeVisible()
+  expect(screen.queryByRole('form', { name: 'Modifier la priorité' })).toBeNull()
+})
+
+test.each([200, 400, 409])(
+  'préserve la priorité et le choix après une modification non confirmée (%i)',
+  async (status) => {
+    const user = userEvent.setup()
+    const data = { ...unassigned, priority: 'LOW' }
+    server.use(
+      http.get(env.apiBasePath + detail, () => HttpResponse.json(data)),
+      http.patch(priorityUrl, () =>
+        HttpResponse.json(
+          status === 200 ? data : { errors: [{ field: 'priority', message: 'Priorité refusée' }] },
+          { status },
+        ),
+      ),
+    )
+    visit(detail, 'AGENT')
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Nouvelle priorité' }),
+      'CRITICAL',
+    )
+    await user.click(screen.getByRole('button', { name: 'Modifier la priorité' }))
+    const alert = await screen.findByRole('alert')
+    expect(alert).toBeVisible()
+    if (status === 400) expect(alert).toHaveTextContent('Priorité refusée')
+    if (status === 409) expect(alert).toHaveTextContent('Conflit')
+    expect(screen.getByText('Priorité').nextElementSibling).toHaveTextContent('Basse')
+    expect(screen.getByRole('combobox', { name: 'Nouvelle priorité' })).toHaveValue('CRITICAL')
+    expect(screen.getByRole('button', { name: 'Modifier la priorité' })).toBeEnabled()
+  },
+)

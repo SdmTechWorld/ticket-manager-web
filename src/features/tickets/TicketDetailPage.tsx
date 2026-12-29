@@ -26,11 +26,13 @@ export function TicketDetailPage({
   userId,
   canEdit,
   statusActions,
+  priorityForm,
   assignment,
   deletion,
 }: {
   canEdit: boolean
   statusActions?: ReactNode
+  priorityForm?: ReactNode
   assignment?: ReactNode
   deletion?: TicketDeletion
   ticket: TicketResponse
@@ -99,6 +101,7 @@ export function TicketDetailPage({
             </div>
           </dl>
           {statusActions}
+          {priorityForm}
           {assignment}
           <div className="p-5 sm:p-7">
             <h2 className="mb-3 text-lg font-semibold">Description</h2>
