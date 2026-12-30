@@ -1465,6 +1465,40 @@ test.each(['AGENT', 'ADMIN'] as const)(
   },
 )
 
+test('affiche la charge des agents avec les zéros et les compteurs invalides', async () => {
+  const workloads = [
+    { agentId: crypto.randomUUID(), active: 2 },
+    { agentId: crypto.randomUUID(), active: 0 },
+    { agentId: crypto.randomUUID(), active: -1 },
+    {},
+  ]
+  server.use(http.get(statsUrl, () => HttpResponse.json({ ...stats, workloads })))
+  visit('/dashboard', 'AGENT')
+  const table = within(await screen.findByRole('table', { name: 'Charge des agents' }))
+  expect(table.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual([
+    workloads[0].agentId,
+    workloads[1].agentId,
+    workloads[2].agentId,
+    'Agent inconnu',
+  ])
+  expect(table.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
+    '2',
+    '0',
+    'Indisponible',
+    'Indisponible',
+  ])
+})
+
+test.each([
+  [[], 'Aucun agent à afficher.'],
+  [undefined, 'Charge indisponible.'],
+] as const)('distingue la charge des agents vide ou absente (%j)', async (workloads, message) => {
+  server.use(http.get(statsUrl, () => HttpResponse.json({ ...stats, workloads })))
+  visit('/dashboard', 'ADMIN')
+  expect(await screen.findByText(message)).toBeVisible()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
 test('distingue zéro des valeurs absentes ou invalides après une nouvelle tentative', async () => {
   const user = userEvent.setup()
   server.use(

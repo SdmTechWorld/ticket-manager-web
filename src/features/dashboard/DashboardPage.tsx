@@ -110,6 +110,51 @@ function Distribution<K extends string>({
   )
 }
 
+function Workloads({ workloads }: Pick<DashboardStats, 'workloads'>) {
+  return (
+    <Card aria-labelledby="workloads-title" className="mt-6 p-5 sm:p-6">
+      <h2 id="workloads-title" className="text-lg font-semibold">
+        Charge des agents
+      </h2>
+      {!Array.isArray(workloads) ? (
+        <p className="mt-4 text-sm text-muted-foreground">Charge indisponible.</p>
+      ) : workloads.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">Aucun agent à afficher.</p>
+      ) : (
+        <table
+          aria-labelledby="workloads-title"
+          className="mt-4 w-full table-fixed text-left text-sm"
+        >
+          <thead className="text-muted-foreground">
+            <tr>
+              <th scope="col" className="pb-3 font-medium">
+                Identifiant de l’agent
+              </th>
+              <th scope="col" className="w-2/5 pb-3 text-right font-medium">
+                Tickets actifs
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {workloads.map((row, index) => (
+              <tr key={index} className="border-t border-border">
+                <th scope="row" className="py-3 pr-3 font-mono font-normal wrap-anywhere">
+                  {typeof row?.agentId === 'string' && row.agentId.trim()
+                    ? row.agentId
+                    : 'Agent inconnu'}
+                </th>
+                <td className="py-3 text-right font-semibold tabular-nums wrap-anywhere">
+                  {isCount(row?.active) ? count.format(row.active) : 'Indisponible'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  )
+}
+
 function Indicators({ stats }: { stats: DashboardStats }) {
   const metrics = [
     {
@@ -230,6 +275,7 @@ export function DashboardPage({ userId }: { userId: string }) {
               counts={query.data.byPriority}
             />
           </div>
+          <Workloads workloads={query.data.workloads} />
         </>
       )}
     </>
