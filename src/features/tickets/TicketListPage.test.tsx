@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 import { createQueryClient } from '@/app/queryClient'
 import { env } from '@/config/env'
@@ -13,7 +13,14 @@ const endpoint = env.apiBasePath + '/tickets'
 const userId = crypto.randomUUID()
 function CurrentUrl() {
   const { search, hash } = useLocation()
-  return <output data-testid="url">{search + hash}</output>
+  const navigate = useNavigate()
+  return (
+    <>
+      <output data-testid="url">{search + hash}</output>
+      <button onClick={() => navigate(-1)}>Précédent</button>
+      <button onClick={() => navigate(1)}>Suivant</button>
+    </>
+  )
 }
 
 function mount(search = '') {
@@ -219,4 +226,45 @@ test('conserve la saisie en attente et envoie les deux filtres avec la recherche
     { status: 'OPEN', priority: 'LOW', page: '5' },
     { q: 'Accès', status: 'IN_PROGRESS', priority: 'MEDIUM' },
   ])
+})
+
+test('annule la saisie en attente sur précédent et suivant même si q est identique', async () => {
+  const requests: string[] = []
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(new URL(request.url).search)
+      return HttpResponse.json({ items: [] })
+    }),
+  )
+  const original = '?q=wifi&page=4#liste'
+  const filtered = '?q=wifi&status=OPEN#liste'
+  mount(original)
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  const status = screen.getByRole('combobox', { name: 'Statut' })
+  await userEvent.setup().selectOptions(status, 'OPEN')
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  const field = screen.getByRole('searchbox')
+  const url = screen.getByTestId('url')
+  expect(url.textContent).toBe(filtered)
+  vi.useFakeTimers()
+  try {
+    for (const [direction, expected] of [
+      ['Précédent', original],
+      ['Suivant', filtered],
+    ]) {
+      fireEvent.change(field, { target: { value: 'brouillon' } })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: direction }))
+      })
+      expect(url.textContent).toBe(expected)
+      expect(field).toHaveValue('wifi')
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(350)
+      })
+      expect(url.textContent).toBe(expected)
+    }
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(requests).toEqual(['?q=wifi&page=4', '?q=wifi&status=OPEN'])
 })

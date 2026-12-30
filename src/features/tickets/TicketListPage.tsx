@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { api } from '@/api/client'
 import { normalizeApiError } from '@/api/errors'
 import type { ListData, ListResponse } from '@/api/generated/types.gen'
@@ -49,10 +49,12 @@ export function TicketListPage({ userId }: { userId: string }) {
   const location = useLocation()
   const navigate = useNavigate()
   const applied = params.q ?? ''
-  const [input, setInput] = useState({ applied, value: applied })
-  // Conserver les espaces de saisie après notre mise à jour, suivre les autres navigations.
-  if (input.applied !== applied) {
-    setInput({ applied, value: input.value.trim() === applied ? input.value : applied })
+  const navigation = useNavigationType()
+  const [input, setInput] = useState({ key: location.key, value: applied })
+  if (input.key !== location.key) {
+    // Un retour dans l’historique peut restaurer le même q et le même état de navigation.
+    const local = navigation !== 'POP' && location.state?.ticketFilterFrom === input.key
+    setInput({ key: location.key, value: local ? input.value : applied })
   }
   const text = input.value.trim()
   const tooLong = Array.from(text).length > maxSearchLength
@@ -63,7 +65,10 @@ export function TicketListPage({ userId }: { userId: string }) {
     if (value) next.set(name, value)
     else next.delete(name)
     next.delete('page')
-    void navigate({ search: next.toString(), hash: location.hash }, { replace: name === 'q' })
+    void navigate(
+      { search: next.toString(), hash: location.hash },
+      { replace: name === 'q', state: { ticketFilterFrom: location.key } },
+    )
   }
 
   // Lire les filtres les plus récents sans relancer le délai à chaque sélection.
@@ -108,7 +113,7 @@ export function TicketListPage({ userId }: { userId: string }) {
           placeholder="Titre ou description"
           wrapperClassName="sm:col-span-2 lg:col-span-1"
           value={input.value}
-          onChange={(event) => setInput({ applied, value: event.target.value })}
+          onChange={(event) => setInput({ key: location.key, value: event.target.value })}
           error={tooLong ? 'Limitez la recherche à 100 caractères.' : undefined}
         />
         <FormField
