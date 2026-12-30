@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react'
+import { statuses } from '@/features/tickets/statuses'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CircleCheck, Inbox, Tickets, UserRoundMinus } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
@@ -13,6 +15,81 @@ import { env } from '@/config/env'
 import { refreshProfile } from '@/features/auth/session'
 
 const count = new Intl.NumberFormat('fr-FR')
+
+const compactCount = new Intl.NumberFormat('fr-FR', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+const StatusDonut = lazy(() => import('./StatusDonut'))
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+const colors = {
+  OPEN: 'var(--primary)',
+  IN_PROGRESS: 'var(--warning)',
+  RESOLVED: 'var(--success)',
+  CLOSED: 'var(--muted-foreground)',
+} satisfies Record<keyof typeof statuses, string>
+
+function StatusDistribution({ byStatus }: Pick<DashboardStats, 'byStatus'>) {
+  const rows = (Object.keys(statuses) as (keyof typeof statuses)[]).map((status) => ({
+    label: statuses[status],
+    value: byStatus?.[status],
+    fill: colors[status],
+  }))
+  const slices = rows.flatMap(({ value, ...row }) => (isCount(value) ? [{ ...row, value }] : []))
+  const complete = slices.length === rows.length
+  const total = slices.reduce((sum, row) => sum + row.value, 0)
+  return (
+    <Card aria-labelledby="status-title" className="mt-6 p-5 sm:p-7">
+      <h2 id="status-title" className="text-lg font-semibold">
+        Répartition par statut
+      </h2>
+      <div className="mt-4 grid items-center gap-5 sm:grid-cols-[minmax(200px,1fr)_1.5fr] sm:gap-10">
+        {!complete ? (
+          <p className="text-sm text-muted-foreground">Données incomplètes</p>
+        ) : total === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucun ticket pour le moment.</p>
+        ) : (
+          <div aria-hidden="true" className="relative justify-self-center">
+            <Suspense
+              fallback={<div className="size-[200px] rounded-full border-[30px] border-accent" />}
+            >
+              <StatusDonut data={slices} />
+            </Suspense>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-2xl font-bold tabular-nums">
+                {total < 1_000_000 ? count.format(total) : compactCount.format(total)}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {total === 1 ? 'ticket' : 'tickets'}
+              </span>
+            </div>
+          </div>
+        )}
+        <dl className="divide-y divide-border">
+          {rows.map(({ label, value, fill }) => (
+            <div key={label} className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <dt className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="size-3 rounded-full"
+                  style={{ backgroundColor: fill }}
+                />
+                {label}
+              </dt>
+              <dd className="font-semibold tabular-nums wrap-anywhere">
+                {isCount(value) ? count.format(value) : 'Indisponible'}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Card>
+  )
+}
 
 function Indicators({ stats }: { stats: DashboardStats }) {
   const metrics = [
@@ -52,7 +129,7 @@ function Indicators({ stats }: { stats: DashboardStats }) {
                 <Icon size={20} aria-hidden />
               </span>
             </div>
-            {typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? (
+            {isCount(value) ? (
               <p className="text-3xl font-bold tabular-nums wrap-anywhere">{count.format(value)}</p>
             ) : (
               <p className="text-muted-foreground">Indisponible</p>
@@ -118,7 +195,11 @@ export function DashboardPage({ userId }: { userId: string }) {
           onRetry={() => void query.refetch()}
         />
       ) : (
-        <Indicators stats={query.data} />
+        <>
+          {' '}
+          <Indicators stats={query.data} />
+          <StatusDistribution byStatus={query.data.byStatus} />
+        </>
       )}
     </>
   )

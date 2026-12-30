@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { focusManager, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, expect, test } from 'vitest'
@@ -1478,7 +1478,8 @@ test('distingue zéro des valeurs absentes ou invalides après une nouvelle tent
   expect(screen.queryByText('Total des tickets')).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Réessayer' }))
   expect(await screen.findByText('0')).toBeVisible()
-  expect(screen.getAllByText('Indisponible')).toHaveLength(3)
+  const indicators = within(screen.getByRole('region', { name: 'Indicateurs des tickets' }))
+  expect(indicators.getAllByText('Indisponible')).toHaveLength(3)
 })
 
 test('ne demande aucune statistique pour un client', async () => {
@@ -1505,4 +1506,58 @@ test('masque les statistiques en cache quand le serveur refuse l’accès', asyn
   await screen.findByText('/403')
   expect(client.getQueryData(keys.tickets())).toBeUndefined()
   expect(screen.queryByText('Total des tickets')).toBeNull()
+})
+
+test('affiche la répartition par statut en texte dans l’ordre métier, y compris le zéro', async () => {
+  let calls = 0
+  server.use(
+    http.get(statsUrl, () => {
+      calls++
+      return HttpResponse.json({
+        total: 1247,
+        byStatus: { CLOSED: 1234, RESOLVED: 9, OPEN: 4, IN_PROGRESS: 0 },
+      })
+    }),
+  )
+  visit('/dashboard', 'AGENT')
+  const region = await screen.findByRole('region', { name: 'Répartition par statut' })
+  const chart = within(region)
+  expect(chart.getAllByRole('term').map((node) => node.textContent)).toEqual([
+    'Ouvert',
+    'En cours',
+    'Résolu',
+    'Clôturé',
+  ])
+  expect(chart.getAllByRole('definition').map((node) => node.textContent)).toEqual([
+    '4',
+    '0',
+    '9',
+    '1\u202f234',
+  ])
+  await waitFor(() => expect(region.querySelector('svg')).not.toBeNull(), { timeout: 5000 })
+  expect(calls).toBe(1)
+})
+
+test.each([
+  [
+    { OPEN: 0, IN_PROGRESS: 0, RESOLVED: 0, CLOSED: 0 },
+    'Aucun ticket pour le moment.',
+    ['0', '0', '0', '0'],
+  ],
+  [
+    { OPEN: 0, RESOLVED: 2, CLOSED: -1 },
+    'Données incomplètes',
+    ['0', 'Indisponible', '2', 'Indisponible'],
+  ],
+] as const)('conserve la légende sans diagramme pour %j', async (byStatus, message, values) => {
+  server.use(http.get(statsUrl, () => HttpResponse.json({ byStatus })))
+  visit('/dashboard', 'ADMIN')
+  const region = await screen.findByRole('region', { name: 'Répartition par statut' })
+  expect(within(region).getByText(message)).toBeVisible()
+  expect(
+    within(region)
+      .getAllByRole('definition')
+      .map((node) => node.textContent),
+  ).toEqual(values)
+  expect(region.querySelector('svg')).toBeNull()
 })
