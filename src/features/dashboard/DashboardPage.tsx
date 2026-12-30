@@ -1,4 +1,5 @@
 import { lazy, Suspense, useId } from 'react'
+import { fetchTickets } from '@/features/tickets/fetchTickets'
 import { priorities } from '@/features/tickets/priorities'
 import { statuses } from '@/features/tickets/statuses'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -14,6 +15,10 @@ import { Card } from '@/components/ui/card'
 import { Feedback } from '@/components/ui/feedback'
 import { env } from '@/config/env'
 import { refreshProfile } from '@/features/auth/session'
+
+const TicketTable = lazy(() => import('@/features/tickets/TicketTable'))
+const recentParams = { sort: 'createdAt,desc', size: 5 } as const
+const recentLoading = <Feedback state="loading" message="Chargement des tickets récents…" />
 
 const count = new Intl.NumberFormat('fr-FR')
 
@@ -211,29 +216,43 @@ function Indicators({ stats }: { stats: DashboardStats }) {
 export function DashboardPage({ userId }: { userId: string }) {
   const client = useQueryClient()
   const keys = queryKeys(userId)
+  async function load<T>(signal: AbortSignal, request: () => Promise<T>) {
+    try {
+      return await request()
+    } catch (cause) {
+      if (!signal.aborted && normalizeApiError(cause)?.status === 403) {
+        client.removeQueries({
+          queryKey: keys.root,
+          predicate: (query) => query.getObserversCount() === 0,
+        })
+        void refreshProfile(client, userId)
+      }
+      throw cause
+    }
+  }
   const query = useQuery({
     queryKey: keys.dashboard,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async ({ signal }) => {
-      try {
+    queryFn: ({ signal }) =>
+      load(signal, async () => {
         const { data } = await api.get<DashboardStats>('/dashboard/stats', { signal })
         if (!data || typeof data !== 'object' || Array.isArray(data))
           throw new Error('Statistiques invalides')
         return data
-      } catch (cause) {
-        if (!signal.aborted && normalizeApiError(cause)?.status === 403) {
-          client.removeQueries({
-            queryKey: keys.root,
-            predicate: (query) => query.getObserversCount() === 0,
-          })
-          void refreshProfile(client, userId)
-        }
-        throw cause
-      }
-    },
+      }),
   })
-  if (query.isError && normalizeApiError(query.error)?.status === 403)
+  const recent = useQuery({
+    queryKey: keys.tickets(recentParams),
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: ({ signal }) => load(signal, () => fetchTickets(recentParams, signal)),
+  })
+  if (
+    [query, recent].some(
+      (result) => result.isError && normalizeApiError(result.error)?.status === 403,
+    )
+  )
     return <Navigate replace to="/403" />
   return (
     <>
@@ -241,11 +260,22 @@ export function DashboardPage({ userId }: { userId: string }) {
       <Breadcrumbs title="Tableau de bord" />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1>Tableau de bord</h1>
-        <Button asChild variant="secondary">
-          <Link to="/tickets">
-            Voir les tickets <ArrowRight aria-hidden />
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            disabled={query.isFetching || recent.isFetching || query.isPaused || recent.isPaused}
+            onClick={() => {
+              void query.refetch()
+              void recent.refetch()
+            }}
+          >
+            Actualiser
+          </Button>
+          <Button asChild variant="secondary">
+            <Link to="/tickets">
+              Voir les tickets <ArrowRight aria-hidden />
+            </Link>
+          </Button>
+        </div>
       </div>
       {query.isPaused || query.isPending || query.isFetching ? (
         <Feedback
@@ -278,6 +308,28 @@ export function DashboardPage({ userId }: { userId: string }) {
           <Workloads workloads={query.data.workloads} />
         </>
       )}
+      <Card aria-labelledby="recent-title" className="mt-6 p-5 sm:p-6">
+        <h2 id="recent-title" className="mb-4 text-lg font-semibold">
+          Tickets récents
+        </h2>
+        {recent.isPaused ? (
+          <Feedback state="loading" message="Tickets récents en attente de connexion…" />
+        ) : recent.isPending || recent.isFetching ? (
+          recentLoading
+        ) : recent.isError ? (
+          <Feedback
+            state="error"
+            message="Impossible de charger les tickets récents."
+            onRetry={() => void recent.refetch()}
+          />
+        ) : recent.data.items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucun ticket récent.</p>
+        ) : (
+          <Suspense fallback={recentLoading}>
+            <TicketTable userId={userId} tickets={recent.data.items.slice(0, recentParams.size)} />
+          </Suspense>
+        )}
+      </Card>
     </>
   )
 }

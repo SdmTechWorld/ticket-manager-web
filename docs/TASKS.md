@@ -80,7 +80,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P10-02 Tracer la répartition par statut
 - [x] P10-03 Tracer la répartition par priorité
 - [x] P10-04 Présenter la charge des agents
-- [ ] P10-05 Afficher les tickets récents et rafraîchir les données
+- [x] P10-05 Afficher les tickets récents et rafraîchir les données
 
 ## 11. [Administration](specs/11-user-management.md)
 
