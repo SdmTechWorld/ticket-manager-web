@@ -78,7 +78,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 - [x] P10-01 Créer les indicateurs synthétiques
 - [x] P10-02 Tracer la répartition par statut
-- [ ] P10-03 Tracer la répartition par priorité
+- [x] P10-03 Tracer la répartition par priorité
 - [ ] P10-04 Présenter la charge des agents
 - [ ] P10-05 Afficher les tickets récents et rafraîchir les données
 
