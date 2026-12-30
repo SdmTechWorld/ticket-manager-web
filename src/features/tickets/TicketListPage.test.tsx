@@ -1,8 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 import { createQueryClient } from '@/app/queryClient'
 import { env } from '@/config/env'
@@ -13,7 +13,14 @@ const endpoint = env.apiBasePath + '/tickets'
 const userId = crypto.randomUUID()
 function CurrentUrl() {
   const { search, hash } = useLocation()
-  return <output data-testid="url">{search + hash}</output>
+  const navigate = useNavigate()
+  return (
+    <>
+      <output data-testid="url">{search + hash}</output>
+      <button onClick={() => navigate(-1)}>Précédent</button>
+      <button onClick={() => navigate(1)}>Suivant</button>
+    </>
+  )
 }
 
 function mount(search = '') {
@@ -56,8 +63,10 @@ test('affiche la page du serveur avec les affectations et la date UTC', async ()
   const link = await screen.findByRole('link', { name: /Écran noir/ }, { timeout: 5000 })
   expect(link.getAttribute('href')).toContain('/tickets/' + id)
   expect(params).toBe('?status=IN_PROGRESS&page=1')
-  for (const label of ['23', 'En cours', 'Haute', '4 mars 2026', 'Vous', 'Non affecté', other])
-    expect(screen.getByText(label)).toBeVisible()
+  expect(screen.getByText('23')).toBeVisible()
+  const table = within(screen.getByRole('table'))
+  for (const label of ['En cours', 'Haute', '4 mars 2026', 'Vous', 'Non affecté', other])
+    expect(table.getByText(label)).toBeVisible()
   expect(screen.queryByRole('link', { name: 'Compte' })).toBeNull()
 })
 
@@ -153,4 +162,109 @@ test('une réponse tardive ne remplace pas les résultats de la nouvelle recherc
     await pending
   })
   expect(screen.queryByText('Ancien résultat')).toBeNull()
+})
+
+test.each([
+  ['Statut', 'status', 'CLOSED', 'priority', 'HIGH'],
+  ['Priorité', 'priority', 'CRITICAL', 'status', 'RESOLVED'],
+])(
+  'combine %s avec les autres critères et revient à la première page',
+  async (label, key, value, other, initial) => {
+    const user = userEvent.setup()
+    const requests: Record<string, string>[] = []
+    server.use(
+      http.get(endpoint, ({ request }) => {
+        requests.push(Object.fromEntries(new URL(request.url).searchParams))
+        return HttpResponse.json({ items: [] })
+      }),
+    )
+    const base = {
+      q: 'wifi',
+      assignedTo: 'unassigned',
+      sort: 'title,asc',
+      size: '10',
+      [other]: initial,
+    }
+    mount('?' + new URLSearchParams({ ...base, page: '3' }) + '#liste')
+    await screen.findByText('Aucun ticket pour cette sélection.')
+    const field = screen.getByRole('combobox', { name: label })
+    expect(field).toHaveValue('')
+    await user.selectOptions(field, value)
+    await screen.findByText('Aucun ticket pour cette sélection.')
+    expect(field).toHaveValue(value)
+    expect(requests.at(-1)).toEqual({ ...base, [key]: value })
+    const url = screen.getByTestId('url')
+    expect(url.textContent).toBe('?' + new URLSearchParams({ ...base, [key]: value }) + '#liste')
+    await user.selectOptions(field, '')
+    await screen.findByText('Aucun ticket pour cette sélection.')
+    expect(requests.at(-1)).toEqual(base)
+    expect(url.textContent).toBe('?' + new URLSearchParams(base) + '#liste')
+  },
+)
+
+test('conserve la saisie en attente et envoie les deux filtres avec la recherche', async () => {
+  const requests: Record<string, string>[] = []
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(Object.fromEntries(new URL(request.url).searchParams))
+      return HttpResponse.json({ items: [] })
+    }),
+  )
+  mount('?status=OPEN&priority=LOW&page=5')
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  const field = screen.getByRole('searchbox')
+  const status = screen.getByRole('combobox', { name: 'Statut' })
+  const priority = screen.getByRole('combobox', { name: 'Priorité' })
+  expect(status).toHaveValue('OPEN')
+  expect(priority).toHaveValue('LOW')
+  fireEvent.change(field, { target: { value: 'Accès' } })
+  fireEvent.change(status, { target: { value: 'IN_PROGRESS' } })
+  fireEvent.change(priority, { target: { value: 'MEDIUM' } })
+  expect(field).toHaveValue('Accès')
+  await screen.findByText('Aucun ticket pour cette sélection.', {}, { timeout: 3000 })
+  expect(requests).toEqual([
+    { status: 'OPEN', priority: 'LOW', page: '5' },
+    { q: 'Accès', status: 'IN_PROGRESS', priority: 'MEDIUM' },
+  ])
+})
+
+test('annule la saisie en attente sur précédent et suivant même si q est identique', async () => {
+  const requests: string[] = []
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(new URL(request.url).search)
+      return HttpResponse.json({ items: [] })
+    }),
+  )
+  const original = '?q=wifi&page=4#liste'
+  const filtered = '?q=wifi&status=OPEN#liste'
+  mount(original)
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  const status = screen.getByRole('combobox', { name: 'Statut' })
+  await userEvent.setup().selectOptions(status, 'OPEN')
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  const field = screen.getByRole('searchbox')
+  const url = screen.getByTestId('url')
+  expect(url.textContent).toBe(filtered)
+  vi.useFakeTimers()
+  try {
+    for (const [direction, expected] of [
+      ['Précédent', original],
+      ['Suivant', filtered],
+    ]) {
+      fireEvent.change(field, { target: { value: 'brouillon' } })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: direction }))
+      })
+      expect(url.textContent).toBe(expected)
+      expect(field).toHaveValue('wifi')
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(350)
+      })
+      expect(url.textContent).toBe(expected)
+    }
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(requests).toEqual(['?q=wifi&page=4', '?q=wifi&status=OPEN'])
 })
