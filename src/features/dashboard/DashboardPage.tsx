@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useId } from 'react'
+import { priorities } from '@/features/tickets/priorities'
 import { statuses } from '@/features/tickets/statuses'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CircleCheck, Inbox, Tickets, UserRoundMinus } from 'lucide-react'
@@ -20,34 +21,52 @@ const compactCount = new Intl.NumberFormat('fr-FR', {
   notation: 'compact',
   maximumFractionDigits: 1,
 })
-const StatusDonut = lazy(() => import('./StatusDonut'))
+const DistributionDonut = lazy(() => import('./DistributionDonut'))
 
 function isCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
-const colors = {
+const statusColors = {
   OPEN: 'var(--primary)',
   IN_PROGRESS: 'var(--warning)',
   RESOLVED: 'var(--success)',
   CLOSED: 'var(--muted-foreground)',
 } satisfies Record<keyof typeof statuses, string>
 
-function StatusDistribution({ byStatus }: Pick<DashboardStats, 'byStatus'>) {
-  const rows = (Object.keys(statuses) as (keyof typeof statuses)[]).map((status) => ({
-    label: statuses[status],
-    value: byStatus?.[status],
-    fill: colors[status],
+const priorityColors = {
+  LOW: 'var(--muted-foreground)',
+  MEDIUM: 'var(--primary)',
+  HIGH: 'var(--warning)',
+  CRITICAL: 'var(--danger)',
+} satisfies Record<keyof typeof priorities, string>
+
+function Distribution<K extends string>({
+  title,
+  labels,
+  colors,
+  counts,
+}: {
+  title: string
+  labels: Record<K, string>
+  colors: Record<K, string>
+  counts: Record<string, number> | undefined
+}) {
+  const titleId = useId()
+  const rows = (Object.keys(labels) as K[]).map((key) => ({
+    label: labels[key],
+    value: counts?.[key],
+    fill: colors[key],
   }))
   const slices = rows.flatMap(({ value, ...row }) => (isCount(value) ? [{ ...row, value }] : []))
   const complete = slices.length === rows.length
   const total = slices.reduce((sum, row) => sum + row.value, 0)
   return (
-    <Card aria-labelledby="status-title" className="mt-6 p-5 sm:p-7">
-      <h2 id="status-title" className="text-lg font-semibold">
-        Répartition par statut
+    <Card aria-labelledby={titleId} className="@container p-5 sm:p-6">
+      <h2 id={titleId} className="text-lg font-semibold">
+        {title}
       </h2>
-      <div className="mt-4 grid items-center gap-5 sm:grid-cols-[minmax(200px,1fr)_1.5fr] sm:gap-10">
+      <div className="mt-4 grid items-center gap-5 @[400px]:grid-cols-[200px_1fr]">
         {!complete ? (
           <p className="text-sm text-muted-foreground">Données incomplètes</p>
         ) : total === 0 ? (
@@ -57,7 +76,7 @@ function StatusDistribution({ byStatus }: Pick<DashboardStats, 'byStatus'>) {
             <Suspense
               fallback={<div className="size-[200px] rounded-full border-[30px] border-accent" />}
             >
-              <StatusDonut data={slices} />
+              <DistributionDonut data={slices} />
             </Suspense>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-2xl font-bold tabular-nums">
@@ -196,9 +215,21 @@ export function DashboardPage({ userId }: { userId: string }) {
         />
       ) : (
         <>
-          {' '}
           <Indicators stats={query.data} />
-          <StatusDistribution byStatus={query.data.byStatus} />
+          <div className="mt-6 grid gap-6 xl:grid-cols-2">
+            <Distribution
+              title="Répartition par statut"
+              labels={statuses}
+              colors={statusColors}
+              counts={query.data.byStatus}
+            />
+            <Distribution
+              title="Répartition par priorité"
+              labels={priorities}
+              colors={priorityColors}
+              counts={query.data.byPriority}
+            />
+          </div>
         </>
       )}
     </>

@@ -1,6 +1,6 @@
 import { Pie, PieChart } from 'recharts'
 
-export default function StatusDonut({
+export default function DistributionDonut({
   data,
 }: {
   data: { label: string; value: number; fill: string }[]

@@ -1561,3 +1561,66 @@ test.each([
   ).toEqual(values)
   expect(region.querySelector('svg')).toBeNull()
 })
+
+test('trace les priorités de basse à critique avec la même requête que les statuts', async () => {
+  let calls = 0
+  server.use(
+    http.get(statsUrl, () => {
+      calls++
+      return HttpResponse.json({
+        total: 54,
+        byStatus: { OPEN: 10, IN_PROGRESS: 12, RESOLVED: 30, CLOSED: 2 },
+        byPriority: { CRITICAL: 2, HIGH: 0, MEDIUM: 42, LOW: 10 },
+      })
+    }),
+  )
+  visit('/dashboard', 'AGENT')
+  const priority = await screen.findByRole('region', { name: 'Répartition par priorité' })
+  const status = screen.getByRole('region', { name: 'Répartition par statut' })
+  expect(
+    within(priority)
+      .getAllByRole('term')
+      .map((node) => node.textContent),
+  ).toEqual(['Basse', 'Moyenne', 'Haute', 'Critique'])
+  expect(
+    within(priority)
+      .getAllByRole('definition')
+      .map((node) => node.textContent),
+  ).toEqual(['10', '42', '0', '2'])
+  await waitFor(
+    () => {
+      expect(priority.querySelector('svg')).not.toBeNull()
+      expect(status.querySelector('svg')).not.toBeNull()
+    },
+    { timeout: 5000 },
+  )
+  expect(calls).toBe(1)
+})
+
+test.each([
+  [
+    { LOW: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 0 },
+    'Aucun ticket pour le moment.',
+    ['0', '0', '0', '0'],
+  ],
+  [
+    { LOW: 3, MEDIUM: -1, HIGH: 0 },
+    'Données incomplètes',
+    ['3', 'Indisponible', '0', 'Indisponible'],
+  ],
+] as const)(
+  'affiche les priorités sans diagramme ni calcul invalide pour %j',
+  async (byPriority, message, values) => {
+    server.use(http.get(statsUrl, () => HttpResponse.json({ byPriority })))
+    visit('/dashboard', 'ADMIN')
+    const region = await screen.findByRole('region', { name: 'Répartition par priorité' })
+    expect(within(region).getByText(message)).toBeVisible()
+    expect(
+      within(region)
+        .getAllByRole('definition')
+        .map((node) => node.textContent),
+    ).toEqual(values)
+    expect(region.querySelector('svg')).toBeNull()
+    expect(region).not.toHaveTextContent(/NaN|Infinity/)
+  },
+)

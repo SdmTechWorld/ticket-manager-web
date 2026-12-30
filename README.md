@@ -77,7 +77,7 @@ puis `<Link to={ticketLocation("/tickets/" + id)}>`. Un lien direct sans
 paramètres revient à `/tickets`.
 
 Sur `/dashboard`, les agents et administrateurs consultent les indicateurs de `GET /dashboard/stats`. Les cartes présentent le total des tickets, les tickets ouverts, les tickets résolus et les tickets actifs non affectés. Un compteur absent ou invalide affiche « Indisponible ». Un zéro reste affiché.
-La répartition par statut utilise `byStatus` et affiche les quatre effectifs en texte, y compris les zéros. Si les données sont incomplètes ou si tous les effectifs sont nuls, la légende reste disponible sans diagramme.
+Les répartitions par statut (`byStatus`) et par priorité (`byPriority`) affichent les effectifs en texte, y compris les zéros. Les priorités suivent l’ordre Basse, Moyenne, Haute et Critique. Si les données sont incomplètes ou si tous les effectifs sont nuls, la légende reste disponible sans diagramme.
 
 Le profil `/profile` affiche en lecture seule les informations du compte validé.
 Une route interdite mène à `/403`. Les tickets absents et invisibles affichent
