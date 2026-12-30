@@ -2,7 +2,7 @@ import userEvent from '@testing-library/user-event'
 import { focusManager, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { Link, MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, expect, test } from 'vitest'
 import { queryKeys } from '@/api/queryKeys'
 import { env } from '@/config/env'
@@ -1658,3 +1658,92 @@ test.each([
     expect(region).not.toHaveTextContent(/NaN|Infinity/)
   },
 )
+
+const recentUrl = env.apiBasePath + '/tickets'
+
+test('actualise les cinq tickets récents et les indicateurs indépendamment des erreurs partielles', async () => {
+  const user = userEvent.setup()
+  const requests: URLSearchParams[] = []
+  let calls = 0
+  server.use(
+    http.get(statsUrl, () =>
+      ++calls === 2 ? new HttpResponse(null, { status: 400 }) : HttpResponse.json(stats),
+    ),
+    http.get(recentUrl, ({ request }) => {
+      requests.push(new URL(request.url).searchParams)
+      if (requests.length === 1) return HttpResponse.json({ items: null })
+      if (requests.length === 2) return HttpResponse.json({ items: [] })
+      return HttpResponse.json({
+        items: Array.from({ length: 6 }, (_, i) => ({
+          ...unassigned,
+          title: 'Incident ' + i,
+          id: crypto.randomUUID(),
+        })),
+      })
+    }),
+  )
+  visit('/dashboard', 'ADMIN')
+  const region = within(screen.getByRole('region', { name: 'Tickets récents' }))
+  expect(await region.findByText('Impossible de charger les tickets récents.')).toBeVisible()
+  expect(await screen.findByText('Total des tickets')).toBeVisible()
+  await user.click(region.getByRole('button', { name: 'Réessayer' }))
+  expect(await region.findByText('Aucun ticket récent.')).toBeVisible()
+  expect(calls).toBe(1)
+  await user.click(screen.getByRole('button', { name: 'Actualiser' }))
+  expect(await screen.findByText('Impossible de charger les indicateurs.')).toBeVisible()
+  expect(await region.findAllByRole('link')).toHaveLength(5)
+  expect(region.queryByText('Incident 5')).toBeNull()
+  expect(requests).toHaveLength(3)
+  for (const params of requests)
+    expect(Object.fromEntries(params)).toEqual({ sort: 'createdAt,desc', size: '5' })
+  await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+  expect(await screen.findByText('Total des tickets')).toBeVisible()
+  expect(requests).toHaveLength(3)
+})
+
+test('retrouve les tickets récents et les indicateurs à jour après résolution', async () => {
+  const user = userEvent.setup()
+  let data = { ...unassigned, status: 'IN_PROGRESS', assignedTo: account.id }
+  server.use(
+    http.get(statsUrl, () =>
+      HttpResponse.json({ byStatus: { RESOLVED: data.status === 'RESOLVED' ? 1 : 0 } }),
+    ),
+    http.get(recentUrl, () => HttpResponse.json({ items: [data] })),
+    http.get(env.apiBasePath + detail, () => HttpResponse.json(data)),
+    http.patch(statusUrl, () => {
+      data = { ...data, status: 'RESOLVED' }
+      return HttpResponse.json(data)
+    }),
+  )
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <CurrentUser.Provider value={{ ...account, role: 'AGENT' }}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Link to="/dashboard">Tableau de bord</Link>
+          <AppRoutes />
+        </MemoryRouter>
+      </CurrentUser.Provider>
+    </QueryClientProvider>,
+  )
+  await user.click(await screen.findByRole('link', { name: /VPN/ }))
+  await user.click(await screen.findByRole('button', { name: 'Marquer comme résolu' }))
+  await screen.findByText('Résolu')
+  await user.click(screen.getByRole('link', { name: 'Tableau de bord' }))
+  expect(
+    await within(await screen.findByRole('region', { name: 'Tickets récents' })).findByText(
+      'Résolu',
+    ),
+  ).toBeVisible()
+  expect(
+    await within(await screen.findByRole('region', { name: 'Indicateurs des tickets' })).findByText(
+      '1',
+    ),
+  ).toBeVisible()
+})
+
+test('refuse le tableau de bord si les tickets récents renvoient 403', async () => {
+  server.use(http.get(recentUrl, () => new HttpResponse(null, { status: 403 })))
+  visit('/dashboard', 'AGENT')
+  await screen.findByText('/403')
+  expect(screen.queryByText('Tickets récents')).toBeNull()
+})

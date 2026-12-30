@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
-import { api } from '@/api/client'
+import { fetchTickets } from './fetchTickets'
 import { normalizeApiError } from '@/api/errors'
-import type { ListData, ListResponse } from '@/api/generated/types.gen'
+import type { ListData } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
 import { Breadcrumbs } from '@/app/Breadcrumbs'
 import { Button } from '@/components/ui/button'
@@ -110,15 +110,7 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
   const query = useQuery({
     enabled: !waiting,
     queryKey: queryKeys(userId).tickets(params),
-    queryFn: async ({ signal }) => {
-      const { data } = await api.get<ListResponse>('/tickets', { params, signal })
-      if (
-        !Array.isArray(data?.items) ||
-        data.items.some((item) => !item || typeof item !== 'object' || Array.isArray(item))
-      )
-        throw new Error('Liste invalide')
-      return { ...data, items: data.items }
-    },
+    queryFn: ({ signal }) => fetchTickets(params, signal),
   })
   const results = useRef<HTMLDivElement>(null)
   const size = params.size ?? 20
