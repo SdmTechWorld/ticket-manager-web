@@ -17,8 +17,8 @@ function CurrentUrl() {
   return (
     <>
       <output data-testid="url">{search + hash}</output>
-      <button onClick={() => navigate(-1)}>Précédent</button>
-      <button onClick={() => navigate(1)}>Suivant</button>
+      <button onClick={() => navigate(-1)}>Historique précédent</button>
+      <button onClick={() => navigate(1)}>Historique suivant</button>
     </>
   )
 }
@@ -249,8 +249,8 @@ test('annule la saisie en attente sur précédent et suivant même si q est iden
   vi.useFakeTimers()
   try {
     for (const [direction, expected] of [
-      ['Précédent', original],
-      ['Suivant', filtered],
+      ['Historique précédent', original],
+      ['Historique suivant', filtered],
     ]) {
       fireEvent.change(field, { target: { value: 'brouillon' } })
       await act(async () => {
@@ -308,7 +308,7 @@ test('combine les affectations avec les filtres, valide l’UUID et restaure la 
   await user.selectOptions(select, 'Tous les tickets')
   await ready()
   expect(requests.at(-1)).toEqual(filters)
-  await user.click(screen.getByRole('button', { name: 'Précédent' }))
+  await user.click(screen.getByRole('button', { name: 'Historique précédent' }))
   expect(await screen.findByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue(id)
 })
 
@@ -328,3 +328,82 @@ test.each(['ADMIN', 'CUSTOMER'] as const)(
     expect(search).toBe('')
   },
 )
+
+test('transmet les six tris au serveur en conservant les critères et la taille', async () => {
+  const user = userEvent.setup()
+  const requests: Record<string, string>[] = []
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const params = Object.fromEntries(new URL(request.url).searchParams)
+      requests.push(params)
+      return HttpResponse.json({
+        items: [{ title: 'Résultat ' + (params.sort ?? 'initial') }],
+        totalPages: 5,
+      })
+    }),
+  )
+  const filters = {
+    q: 'VPN',
+    status: 'OPEN',
+    priority: 'HIGH',
+    assignedTo: 'unassigned',
+    size: '7',
+  }
+  mount('?' + new URLSearchParams({ ...filters, page: '2' }) + '#liste')
+  await screen.findByText('Résultat initial', {}, { timeout: 5000 })
+  const sort = screen.getByRole('combobox', { name: 'Trier par' })
+  expect(sort).toHaveValue('createdAt,desc')
+  expect(screen.getByRole('combobox', { name: 'Tickets par page' })).toHaveValue('7')
+  for (const value of [
+    'createdAt,asc',
+    'updatedAt,desc',
+    'updatedAt,asc',
+    'title,asc',
+    'title,desc',
+    'createdAt,desc',
+  ]) {
+    await user.selectOptions(sort, value)
+    expect(await screen.findByText('Résultat ' + value)).toBeVisible()
+    expect(requests.at(-1)).toEqual({ ...filters, sort: value })
+    expect(screen.getByText('Page 1 sur 5')).toBeVisible()
+  }
+})
+
+test('parcourt les pages serveur au clavier et revient au début après changement de taille', async () => {
+  const user = userEvent.setup()
+  const requests: Record<string, string>[] = []
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const params = Object.fromEntries(new URL(request.url).searchParams)
+      requests.push(params)
+      const page = Number(params.page ?? 0)
+      return HttpResponse.json({ items: [{ title: 'Ticket ' + page }], totalElements: 21 })
+    }),
+  )
+  mount('?status=OPEN&sort=title%2Cdesc#liste')
+  await screen.findByText('Page 1 sur 2')
+  expect(screen.getByRole('button', { name: 'Précédent' })).toBeDisabled()
+  const next = screen.getByRole('button', { name: 'Suivant' })
+  next.focus()
+  await user.keyboard('{Enter}')
+  expect(await screen.findByText('Ticket 1')).toBeVisible()
+  expect(screen.getByRole('region', { name: 'Résultats des tickets' })).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
+  expect(screen.getByTestId('url').textContent).toBe('?status=OPEN&sort=title%2Cdesc&page=1#liste')
+  expect(requests.at(-1)).toEqual({ status: 'OPEN', sort: 'title,desc', page: '1' })
+  await user.click(screen.getByRole('button', { name: 'Précédent' }))
+  await screen.findByText('Ticket 0')
+  await user.click(screen.getByRole('button', { name: 'Suivant' }))
+  await screen.findByText('Ticket 1')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Tickets par page' }), '50')
+  expect(await screen.findByText('Page 1 sur 1')).toBeVisible()
+  expect(requests.at(-1)).toEqual({ status: 'OPEN', sort: 'title,desc', size: '50' })
+  expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
+})
+
+test('désactive Suivant sur une page vide même si le total annonce une suite', async () => {
+  server.use(http.get(endpoint, () => HttpResponse.json({ items: [], totalPages: 2 })))
+  mount()
+  await screen.findByText('Aucun ticket pour le moment.')
+  expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
+})

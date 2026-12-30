@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { api } from '@/api/client'
@@ -6,6 +6,7 @@ import { normalizeApiError } from '@/api/errors'
 import type { ListData, ListResponse } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
 import { Breadcrumbs } from '@/app/Breadcrumbs'
+import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Feedback } from '@/components/ui/feedback'
 import { env } from '@/config/env'
@@ -18,10 +19,21 @@ import { priorities, isPriority } from './priorities'
 const TicketTable = lazy(() => import('./TicketTable'))
 const loading = <Feedback state="loading" message="Chargement des tickets…" />
 
+type ListParams = NonNullable<ListData['query']>
+type Sort = NonNullable<ListParams['sort']>
+const sorts: Record<Sort, string> = {
+  'createdAt,desc': 'Création récente',
+  'createdAt,asc': 'Création ancienne',
+  'updatedAt,desc': 'Modification récente',
+  'updatedAt,asc': 'Modification ancienne',
+  'title,asc': 'Titre de A à Z',
+  'title,desc': 'Titre de Z à A',
+}
+const pageSizes = [10, 20, 50, 100]
 const maxSearchLength = 100
 
 function listParams(search: URLSearchParams) {
-  const params: NonNullable<ListData['query']> = {}
+  const params: ListParams = {}
   function single(key: string) {
     const values = search.getAll(key)
     return values.length === 1 ? values[0] : ''
@@ -35,8 +47,7 @@ function listParams(search: URLSearchParams) {
   const assigned = single('assignedTo')
   if (assigned === 'unassigned' || agentUuid.test(assigned)) params.assignedTo = assigned
   const sort = single('sort')
-  if (/^(createdAt|updatedAt|title),(asc|desc)$/.test(sort))
-    params.sort = sort as typeof params.sort
+  if (Object.hasOwn(sorts, sort)) params.sort = sort as Sort
   const page = single('page')
   if (/^\d+$/.test(page) && Number(page) <= 2147483647) params.page = Number(page)
   const size = single('size')
@@ -61,11 +72,11 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
   const tooLong = Array.from(text).length > maxSearchLength
   const waiting = text !== applied && !tooLong
 
-  function updateFilter(name: 'q' | 'status' | 'priority' | 'assignedTo', value: string) {
+  function updateFilter(name: keyof ListParams, value: string) {
     const next = new URLSearchParams(search)
     if (value) next.set(name, value)
     else next.delete(name)
-    next.delete('page')
+    if (name !== 'page') next.delete('page')
     void navigate(
       { search: next.toString(), hash: location.hash },
       { replace: name === 'q', state: { ticketFilterFrom: location.key } },
@@ -93,7 +104,16 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
       return { ...data, items: data.items }
     },
   })
+  const results = useRef<HTMLDivElement>(null)
+  const size = params.size ?? 20
+  const page = params.page ?? 0
   const total = waiting || query.isFetching ? undefined : query.data?.totalElements
+  const pages =
+    query.data?.totalPages ?? (typeof total === 'number' ? Math.ceil(total / size) : undefined)
+  function goToPage(index: number) {
+    updateFilter('page', String(index))
+    results.current?.focus()
+  }
   return (
     <>
       <title>{'Tickets · ' + env.appName}</title>
@@ -151,27 +171,85 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
           onChange={(value) => updateFilter('assignedTo', value)}
         />
       </div>
-      {waiting || query.isPending || query.isFetching ? (
-        loading
-      ) : query.isError ? (
-        <Feedback
-          state="error"
-          message={normalizeApiError(query.error)?.message ?? 'Impossible de charger les tickets.'}
-          onRetry={() => void query.refetch()}
-        />
-      ) : query.data.items.length === 0 ? (
-        <Feedback
-          state="empty"
-          message={
-            Object.keys(params).length
-              ? 'Aucun ticket pour cette sélection.'
-              : 'Aucun ticket pour le moment.'
-          }
-        />
-      ) : (
-        <Suspense fallback={loading}>
-          <TicketTable tickets={query.data.items} userId={userId} />
-        </Suspense>
+      <div className="mb-4 grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem]">
+        <FormField
+          as="select"
+          name="sort"
+          wrapperClassName="xl:max-w-xs"
+          label="Trier par"
+          value={params.sort ?? 'createdAt,desc'}
+          onChange={(event) => updateFilter('sort', event.target.value)}
+        >
+          {Object.entries(sorts).map(([value, label]) => (
+            <option value={value} key={value}>
+              {label}
+            </option>
+          ))}
+        </FormField>
+        <FormField
+          as="select"
+          name="size"
+          label="Tickets par page"
+          value={size}
+          onChange={(event) => updateFilter('size', event.target.value)}
+        >
+          {!pageSizes.includes(size) && <option value={size}>{size}</option>}
+          {pageSizes.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </FormField>
+      </div>
+      <div ref={results} tabIndex={-1} role="region" aria-label="Résultats des tickets">
+        {waiting || query.isPending || query.isFetching ? (
+          loading
+        ) : query.isError ? (
+          <Feedback
+            state="error"
+            message={
+              normalizeApiError(query.error)?.message ?? 'Impossible de charger les tickets.'
+            }
+            onRetry={() => void query.refetch()}
+          />
+        ) : query.data.items.length === 0 ? (
+          <Feedback
+            state="empty"
+            message={
+              Object.keys(params).length
+                ? 'Aucun ticket pour cette sélection.'
+                : 'Aucun ticket pour le moment.'
+            }
+          />
+        ) : (
+          <Suspense fallback={loading}>
+            <TicketTable tickets={query.data.items} userId={userId} />
+          </Suspense>
+        )}
+      </div>
+      {!waiting && query.isSuccess && !query.isFetching && (
+        <nav
+          aria-label="Pagination des tickets"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3"
+        >
+          <Button variant="secondary" disabled={page === 0} onClick={() => goToPage(page - 1)}>
+            Précédent
+          </Button>
+          <span
+            role="status"
+            className="text-sm max-sm:order-first max-sm:w-full max-sm:text-center"
+          >
+            Page {page + 1}
+            {pages !== undefined && pages > page ? ' sur ' + pages : ''}
+          </span>
+          <Button
+            variant="secondary"
+            disabled={!query.data.items.length || !pages || page + 1 >= pages}
+            onClick={() => goToPage(page + 1)}
+          >
+            Suivant
+          </Button>
+        </nav>
       )}
     </>
   )
