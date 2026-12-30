@@ -146,6 +146,7 @@ test.each([
 const filters = '?q=acc%C3%A8s+VPN%26wifi&status=OPEN&sort=title%2Casc&page=3&size=20#liste'
 
 beforeEach(() => {
+  server.use(http.get(env.apiBasePath + '/dashboard/stats', () => HttpResponse.json({})))
   server.use(
     http.get(env.apiBasePath + '/tickets/:id/comments', () => HttpResponse.json({ items: [] })),
   )
@@ -1427,4 +1428,81 @@ test('un autre compte de même rôle ne récupère pas la saisie après une pann
   changeAccount('AGENT', crypto.randomUUID())
   expect(await screen.findByRole('textbox', { name: 'Votre commentaire' })).toHaveValue('')
   expect(screen.queryByText(/Impossible de joindre le serveur/)).toBeNull()
+})
+
+const statsUrl = env.apiBasePath + '/dashboard/stats'
+const stats = {
+  total: 12345,
+  byStatus: { OPEN: 0, IN_PROGRESS: 5, RESOLVED: 27 },
+  unassignedActive: 3,
+}
+
+test.each(['AGENT', 'ADMIN'] as const)(
+  'affiche les quatre indicateurs du serveur pour %s',
+  async (role) => {
+    const client = createQueryClient()
+    server.use(http.get(statsUrl, () => HttpResponse.json(stats)))
+    visit('/dashboard', role, undefined, client)
+    expect(screen.getByText('Chargement des indicateurs…')).toBeVisible()
+    const region = within(await screen.findByRole('region', { name: 'Indicateurs des tickets' }))
+    expect(region.getAllByRole('heading').map((h) => h.textContent)).toEqual([
+      'Total des tickets',
+      'Tickets ouverts',
+      'Tickets résolus',
+      'Actifs non affectés',
+    ])
+    expect(
+      region
+        .getAllByRole('paragraph')
+        .slice(0, 4)
+        .map((p) => p.textContent),
+    ).toEqual(['12\u202f345', '0', '27', '3'])
+    expect(client.getQueryData(queryKeys(account.id).dashboard)).toEqual(stats)
+    expect(screen.getByRole('link', { name: 'Voir les tickets' })).toHaveAttribute(
+      'href',
+      '/tickets',
+    )
+  },
+)
+
+test('distingue zéro des valeurs absentes ou invalides après une nouvelle tentative', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.get(statsUrl, () => new HttpResponse(null, { status: 400 }), { once: true }),
+    http.get(statsUrl, () =>
+      HttpResponse.json({ total: 0, byStatus: { OPEN: -1 }, unassignedActive: '0' }),
+    ),
+  )
+  visit('/dashboard', 'ADMIN')
+  expect(await screen.findByText('Impossible de charger les indicateurs.')).toBeVisible()
+  expect(screen.queryByText('Total des tickets')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Réessayer' }))
+  expect(await screen.findByText('0')).toBeVisible()
+  expect(screen.getAllByText('Indisponible')).toHaveLength(3)
+})
+
+test('ne demande aucune statistique pour un client', async () => {
+  let calls = 0
+  server.use(
+    http.get(statsUrl, () => {
+      calls++
+      return HttpResponse.json(stats)
+    }),
+  )
+  visit('/dashboard', 'CUSTOMER')
+  await screen.findByText('/403')
+  expect(calls).toBe(0)
+})
+
+test('masque les statistiques en cache quand le serveur refuse l’accès', async () => {
+  const client = createQueryClient()
+  const keys = queryKeys(account.id)
+  client.setQueryData(keys.dashboard, stats)
+  client.setQueryData(keys.tickets(), { items: [] })
+  server.use(http.get(statsUrl, () => new HttpResponse(null, { status: 403 })))
+  visit('/dashboard', 'AGENT', undefined, client)
+  expect(screen.queryByText('Total des tickets')).toBeNull()
+  await screen.findByText('/403')
+  expect(client.getQueryData(keys.tickets())).toBeUndefined()
+  expect(screen.queryByText('Total des tickets')).toBeNull()
 })

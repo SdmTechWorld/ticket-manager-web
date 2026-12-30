@@ -1,3 +1,4 @@
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { useCommentComposer } from '@/features/comments/useCommentComposer'
 import { ticketActions } from '@/features/tickets/ticketActions'
 import { PriorityForm } from '@/features/tickets/PriorityForm'
@@ -166,6 +167,7 @@ function Protected({ route }: { route: (typeof routes)[number] }) {
   if (id && !uuid.test(id)) return <ErrorView code={404} />
   if (!profile) return <Navigate replace to="/login" state={{ from: pathname + search + hash }} />
   if (!route.roles.includes(profile.role)) return <Navigate replace to="/403" />
+  if (route.path === '/dashboard') return <DashboardPage userId={profile.id} />
   if (route.path === '/tickets') return <TicketListPage role={profile.role} userId={profile.id} />
   if (route.path === '/tickets/new') return <TicketFormPage key={profile.id} userId={profile.id} />
   if (route.path === '/profile') return <ProfilePage profile={profile} />
