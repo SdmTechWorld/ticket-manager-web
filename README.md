@@ -66,6 +66,7 @@ Sur `/tickets/new`, le titre et la description sont obligatoires. La priorité m
 La page `/tickets` présente les résultats de `GET /tickets` en tableau ou en cartes sur mobile. Les dates de création sont en UTC. L’affectation indique « Vous », « Non affecté » ou l’identifiant de l’agent fourni par l’API.
 La recherche envoie `q` après 300 ms sans frappe. Elle accepte jusqu’à 100 caractères après suppression des espaces aux extrémités. Les caractères `%` et `_` sont littéraux. Modifier la recherche ramène à la première page sans perdre les autres filtres.
 Les filtres de statut et de priorité se cumulent avec la recherche. Chaque changement revient à la première page. Choisir « Tous les statuts » ou « Toutes les priorités » retire uniquement le filtre concerné.
+Le filtre « Affectation » permet de voir les tickets non affectés ou de saisir un UUID d’agent puis de choisir « Appliquer ». Les agents disposent aussi de « Mes affectations ». « Tous les tickets » retire uniquement ce filtre.
 
 Dans les pages de tickets, le fil d’Ariane et les liens de retour conservent
 les paramètres et l’ancre de la liste. Pour ouvrir un détail depuis la liste,

@@ -23,11 +23,11 @@ function CurrentUrl() {
   )
 }
 
-function mount(search = '') {
+function mount(search = '', role: 'AGENT' | 'ADMIN' | 'CUSTOMER' = 'CUSTOMER') {
   render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter initialEntries={['/tickets' + search]}>
-        <TicketListPage userId={userId} />
+        <TicketListPage role={role} userId={userId} />
         <CurrentUrl />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -268,3 +268,63 @@ test('annule la saisie en attente sur précédent et suivant même si q est iden
   }
   expect(requests).toEqual(['?q=wifi&page=4', '?q=wifi&status=OPEN'])
 })
+
+test('combine les affectations avec les filtres, valide l’UUID et restaure la sélection', async () => {
+  const user = userEvent.setup()
+  const requests: Record<string, string>[] = []
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(Object.fromEntries(new URL(request.url).searchParams))
+      return HttpResponse.json({ items: [] })
+    }),
+  )
+  const filters = { q: 'wifi', status: 'OPEN', priority: 'HIGH' }
+  mount('?q=wifi&status=OPEN&priority=HIGH&page=3#liste', 'AGENT')
+  const ready = () => screen.findByText('Aucun ticket pour cette sélection.')
+  await ready()
+  const select = screen.getByRole('combobox', { name: 'Affectation' })
+  expect(select).toHaveValue('')
+  expect(requests[0]).toEqual({ ...filters, page: '3' })
+  await user.selectOptions(select, 'Non affectés')
+  await ready()
+  expect(requests.at(-1)).toEqual({ ...filters, assignedTo: 'unassigned' })
+  await user.selectOptions(select, 'Mes affectations')
+  await ready()
+  expect(requests.at(-1)).toEqual({ ...filters, assignedTo: userId })
+  await user.selectOptions(select, 'Agent par UUID')
+  const field = screen.getByRole('textbox', { name: 'UUID de l’agent' })
+  await user.type(field, 'invalide{Enter}')
+  expect(field).toBeInvalid()
+  expect(requests).toHaveLength(3)
+  const id = crypto.randomUUID()
+  await user.clear(field)
+  await user.paste(' ' + id.toUpperCase() + ' ')
+  await user.keyboard('{Enter}')
+  await ready()
+  expect(requests.at(-1)).toEqual({ ...filters, assignedTo: id })
+  expect(screen.getByTestId('url').textContent).toBe(
+    '?q=wifi&status=OPEN&priority=HIGH&assignedTo=' + id + '#liste',
+  )
+  await user.selectOptions(select, 'Tous les tickets')
+  await ready()
+  expect(requests.at(-1)).toEqual(filters)
+  await user.click(screen.getByRole('button', { name: 'Précédent' }))
+  expect(await screen.findByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue(id)
+})
+
+test.each(['ADMIN', 'CUSTOMER'] as const)(
+  'ne propose pas Mes affectations à %s et écarte un UUID invalide',
+  async (role) => {
+    let search = ''
+    server.use(
+      http.get(endpoint, ({ request }) => {
+        search = new URL(request.url).search
+        return HttpResponse.json({ items: [] })
+      }),
+    )
+    mount('?assignedTo=mine', role)
+    await screen.findByText('Aucun ticket pour le moment.')
+    expect(screen.queryByRole('option', { name: 'Mes affectations' })).toBeNull()
+    expect(search).toBe('')
+  },
+)

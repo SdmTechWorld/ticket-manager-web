@@ -10,6 +10,8 @@ import { FormField } from '@/components/ui/form-field'
 import { Feedback } from '@/components/ui/feedback'
 import { env } from '@/config/env'
 
+import type { Profile } from '@/features/auth/session'
+import { AssignmentFilter, agentUuid } from './AssignmentFilter'
 import { statuses, isStatus } from './statuses'
 import { priorities, isPriority } from './priorities'
 
@@ -31,8 +33,7 @@ function listParams(search: URLSearchParams) {
   const priority = single('priority')
   if (isPriority(priority)) params.priority = priority
   const assigned = single('assignedTo')
-  if (assigned === 'unassigned' || /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(assigned))
-    params.assignedTo = assigned
+  if (assigned === 'unassigned' || agentUuid.test(assigned)) params.assignedTo = assigned
   const sort = single('sort')
   if (/^(createdAt|updatedAt|title),(asc|desc)$/.test(sort))
     params.sort = sort as typeof params.sort
@@ -43,7 +44,7 @@ function listParams(search: URLSearchParams) {
   return params
 }
 
-export function TicketListPage({ userId }: { userId: string }) {
+export function TicketListPage({ userId, role }: { userId: string; role: Profile['role'] }) {
   const [search] = useSearchParams()
   const params = listParams(search)
   const location = useLocation()
@@ -60,7 +61,7 @@ export function TicketListPage({ userId }: { userId: string }) {
   const tooLong = Array.from(text).length > maxSearchLength
   const waiting = text !== applied && !tooLong
 
-  function updateFilter(name: 'q' | 'status' | 'priority', value: string) {
+  function updateFilter(name: 'q' | 'status' | 'priority' | 'assignedTo', value: string) {
     const next = new URLSearchParams(search)
     if (value) next.set(name, value)
     else next.delete(name)
@@ -105,13 +106,12 @@ export function TicketListPage({ userId }: { userId: string }) {
           </span>
         )}
       </div>
-      <div className="mb-6 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
+      <div className="mb-6 grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_11rem_12rem_12rem]">
         <FormField
           type="search"
           label="Rechercher des tickets"
           name="q"
           placeholder="Titre ou description"
-          wrapperClassName="sm:col-span-2 lg:col-span-1"
           value={input.value}
           onChange={(event) => setInput({ key: location.key, value: event.target.value })}
           error={tooLong ? 'Limitez la recherche à 100 caractères.' : undefined}
@@ -144,6 +144,12 @@ export function TicketListPage({ userId }: { userId: string }) {
             </option>
           ))}
         </FormField>
+        <AssignmentFilter
+          key={[userId, role].join('/')}
+          assignedTo={params.assignedTo}
+          self={role === 'AGENT' ? userId : undefined}
+          onChange={(value) => updateFilter('assignedTo', value)}
+        />
       </div>
       {waiting || query.isPending || query.isFetching ? (
         loading
