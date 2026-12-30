@@ -70,7 +70,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 - [x] P9-01 Temporiser la recherche textuelle
 - [x] P9-02 Filtrer par statut et priorité
-- [ ] P9-03 Filtrer par affectation
+- [x] P9-03 Filtrer par affectation
 - [ ] P9-04 Implémenter tri et pagination serveur
 - [ ] P9-05 Synchroniser filtres et URL
 
