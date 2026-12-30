@@ -78,6 +78,7 @@ paramètres revient à `/tickets`.
 
 Sur `/dashboard`, les agents et administrateurs consultent les indicateurs de `GET /dashboard/stats`. Les cartes présentent le total des tickets, les tickets ouverts, les tickets résolus et les tickets actifs non affectés. Un compteur absent ou invalide affiche « Indisponible ». Un zéro reste affiché.
 Les répartitions par statut (`byStatus`) et par priorité (`byPriority`) affichent les effectifs en texte, y compris les zéros. Les priorités suivent l’ordre Basse, Moyenne, Haute et Critique. Si les données sont incomplètes ou si tous les effectifs sont nuls, la légende reste disponible sans diagramme.
+Le tableau de charge reprend les identifiants et les compteurs actifs de `workloads`, y compris les agents à zéro. Seuls les tickets ouverts (`OPEN`) ou en cours (`IN_PROGRESS`) comptent.
 
 Le profil `/profile` affiche en lecture seule les informations du compte validé.
 Une route interdite mène à `/403`. Les tickets absents et invisibles affichent
