@@ -407,3 +407,84 @@ test('désactive Suivant sur une page vide même si le total annonce une suite',
   await screen.findByText('Aucun ticket pour le moment.')
   expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
 })
+
+test.each([
+  [
+    'q=+VPN+&secret=x&status=OPEN&status=CLOSED&priority=HIGH&assignedTo=bad&sort=title,invalid&page=-1&size=101',
+    'q=VPN&priority=HIGH',
+  ],
+  [
+    'q=a&q=b&status=OPEN&priority=LOW&priority=LOW&assignedTo=unassigned&assignedTo=unassigned&sort=title,asc&sort=title,desc&page=1&page=2&size=2&size=2',
+    'status=OPEN',
+  ],
+  [
+    'q=' +
+      'a'.repeat(101) +
+      '&status=test&priority=invalid&assignedTo=mine&sort=constructor&page=2147483648&size=0&toString=x',
+    '',
+  ],
+])('nettoie le lien et la première requête pour %s', async (raw, expected) => {
+  const requests: string[] = []
+  const id = crypto.randomUUID()
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      requests.push(new URL(request.url).search)
+      return HttpResponse.json({ items: [{ id, title: 'Exemple' }] })
+    }),
+  )
+  mount('?' + raw + '#liste')
+  const suffix = expected ? '?' + expected : ''
+  const link = await screen.findByRole('link', { name: /Exemple/ }, { timeout: 5000 })
+  expect(requests).toEqual([suffix])
+  expect(screen.getByTestId('url').textContent).toBe(suffix + '#liste')
+  expect(link).toHaveAttribute('href', '/tickets/' + id + suffix + '#liste')
+})
+
+test('restaure tous les contrôles et abandonne les brouillons lors des déplacements dans l’historique', async () => {
+  const user = userEvent.setup()
+  const id = crypto.randomUUID()
+  const original =
+    '?q=wifi&status=OPEN&priority=HIGH&assignedTo=' + id + '&sort=title%2Casc&size=7&page=2#liste'
+  server.use(
+    http.get(endpoint, () => HttpResponse.json({ items: [{ title: 'Résultat' }], totalPages: 5 })),
+  )
+  mount(original)
+  await screen.findByText('Page 3 sur 5')
+  const combo = (name: string) => screen.getByRole('combobox', { name })
+  const search = screen.getByRole('searchbox')
+  const uuid = () => screen.getByRole('textbox', { name: 'UUID de l’agent' })
+  const history = (direction: string) =>
+    user.click(screen.getByRole('button', { name: 'Historique ' + direction }))
+  await user.selectOptions(combo('Statut'), 'CLOSED')
+  fireEvent.change(uuid(), { target: { value: 'brouillon' } })
+  await history('précédent')
+  expect(uuid()).toHaveValue(id)
+  expect(screen.getByTestId('url').textContent).toBe(original)
+  await history('suivant')
+  expect(combo('Statut')).toHaveValue('CLOSED')
+  await user.selectOptions(combo('Priorité'), 'LOW')
+  await user.selectOptions(combo('Affectation'), 'unassigned')
+  await user.selectOptions(combo('Trier par'), 'updatedAt,desc')
+  await user.selectOptions(combo('Tickets par page'), '50')
+  fireEvent.change(search, { target: { value: 'VPN' } })
+  await screen.findByText('Page 1 sur 5', {}, { timeout: 3000 })
+  const latest = screen.getByTestId('url').textContent
+  expect(latest).toContain('q=VPN')
+  for (let i = 0; i < 6; i++) await history('précédent')
+  expect(search).toHaveValue('wifi')
+  expect(combo('Statut')).toHaveValue('OPEN')
+  expect(combo('Priorité')).toHaveValue('HIGH')
+  expect(uuid()).toHaveValue(id)
+  expect(combo('Trier par')).toHaveValue('title,asc')
+  expect(combo('Tickets par page')).toHaveValue('7')
+  expect(screen.getByText('Page 3 sur 5')).toBeVisible()
+  for (let i = 0; i < 6; i++) await history('suivant')
+  expect(screen.getByTestId('url').textContent).toBe(latest)
+  expect(search).toHaveValue('VPN')
+  expect(combo('Statut')).toHaveValue('CLOSED')
+  expect(combo('Priorité')).toHaveValue('LOW')
+  expect(combo('Affectation')).toHaveValue('unassigned')
+  expect(combo('Trier par')).toHaveValue('updatedAt,desc')
+  expect(combo('Tickets par page')).toHaveValue('50')
+  expect(screen.getByText('Page 1 sur 5')).toBeVisible()
+}, 15000)

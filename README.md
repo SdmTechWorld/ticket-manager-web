@@ -68,6 +68,7 @@ La recherche envoie `q` après 300 ms sans frappe. Elle accepte jusqu’à 100 c
 Les filtres de statut et de priorité se cumulent avec la recherche. Chaque changement revient à la première page. Choisir « Tous les statuts » ou « Toutes les priorités » retire uniquement le filtre concerné.
 Le filtre « Affectation » permet de voir les tickets non affectés ou de saisir un UUID d’agent puis de choisir « Appliquer ». Les agents disposent aussi de « Mes affectations ». « Tous les tickets » retire uniquement ce filtre.
 Le serveur trie les tickets par création (du plus récent au plus ancien par défaut), modification ou titre, dans les deux sens. Les pages commencent à 1 à l’écran et à 0 dans l’API. Un changement de tri ou de taille revient à la première page et conserve les filtres.
+Les boutons Précédent et Suivant du navigateur restaurent la recherche validée, les filtres, le tri et la page. La liste retire les paramètres inconnus, répétés ou invalides du lien sans ajouter d’étape à l’historique. L’ancre est conservée.
 
 Dans les pages de tickets, le fil d’Ariane et les liens de retour conservent
 les paramètres et l’ancre de la liste. Pour ouvrir un détail depuis la liste,

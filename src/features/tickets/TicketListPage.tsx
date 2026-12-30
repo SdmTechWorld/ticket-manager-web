@@ -52,34 +52,50 @@ function listParams(search: URLSearchParams) {
   if (/^\d+$/.test(page) && Number(page) <= 2147483647) params.page = Number(page)
   const size = single('size')
   if (/^\d+$/.test(size) && Number(size) >= 1 && Number(size) <= 100) params.size = Number(size)
-  return params
+  // Garder l’ordre du lien partagé et ne réécrire que les valeurs corrigées.
+  const clean = new URLSearchParams()
+  for (const key of search.keys()) {
+    if (Object.hasOwn(params, key)) clean.set(key, String(params[key as keyof ListParams]))
+  }
+  return { params, clean }
 }
 
 export function TicketListPage({ userId, role }: { userId: string; role: Profile['role'] }) {
   const [search] = useSearchParams()
-  const params = listParams(search)
+  const { params, clean } = listParams(search)
   const location = useLocation()
   const navigate = useNavigate()
+  const normalized = clean.toString()
+  useEffect(() => {
+    if (normalized !== search.toString()) {
+      void navigate({ search: normalized, hash: location.hash }, { replace: true })
+    }
+  }, [normalized, search, location.hash, navigate])
+
   const applied = params.q ?? ''
   const navigation = useNavigationType()
-  const [input, setInput] = useState({ key: location.key, value: applied })
+  const [input, setInput] = useState({ key: location.key, draftVersion: 0, value: applied })
   if (input.key !== location.key) {
     // Un retour dans l’historique peut restaurer le même q et le même état de navigation.
     const local = navigation !== 'POP' && location.state?.ticketFilterFrom === input.key
-    setInput({ key: location.key, value: local ? input.value : applied })
+    setInput({
+      key: location.key,
+      draftVersion: local ? input.draftVersion : input.draftVersion + 1,
+      value: local ? input.value : applied,
+    })
   }
   const text = input.value.trim()
   const tooLong = Array.from(text).length > maxSearchLength
   const waiting = text !== applied && !tooLong
 
   function updateFilter(name: keyof ListParams, value: string) {
-    const next = new URLSearchParams(search)
+    const next = new URLSearchParams(clean)
     if (value) next.set(name, value)
     else next.delete(name)
     if (name !== 'page') next.delete('page')
     void navigate(
       { search: next.toString(), hash: location.hash },
-      { replace: name === 'q', state: { ticketFilterFrom: location.key } },
+      { state: { ticketFilterFrom: location.key } },
     )
   }
 
@@ -133,7 +149,7 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
           name="q"
           placeholder="Titre ou description"
           value={input.value}
-          onChange={(event) => setInput({ key: location.key, value: event.target.value })}
+          onChange={(event) => setInput({ ...input, value: event.target.value })}
           error={tooLong ? 'Limitez la recherche à 100 caractères.' : undefined}
         />
         <FormField
@@ -165,7 +181,7 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
           ))}
         </FormField>
         <AssignmentFilter
-          key={[userId, role].join('/')}
+          key={[userId, role, input.draftVersion].join('/')}
           assignedTo={params.assignedTo}
           self={role === 'AGENT' ? userId : undefined}
           onChange={(value) => updateFilter('assignedTo', value)}
