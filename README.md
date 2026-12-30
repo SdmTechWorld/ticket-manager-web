@@ -76,6 +76,8 @@ utiliser `const ticketLocation = useTicketLocation()` de `@/app/ticketLocation`
 puis `<Link to={ticketLocation("/tickets/" + id)}>`. Un lien direct sans
 paramètres revient à `/tickets`.
 
+Sur `/dashboard`, les agents et administrateurs consultent les indicateurs de `GET /dashboard/stats`. Les cartes présentent le total des tickets, les tickets ouverts, les tickets résolus et les tickets actifs non affectés. Un compteur absent ou invalide affiche « Indisponible ». Un zéro reste affiché.
+
 Le profil `/profile` affiche en lecture seule les informations du compte validé.
 Une route interdite mène à `/403`. Les tickets absents et invisibles affichent
 la même page 404, sans données sur le ticket.

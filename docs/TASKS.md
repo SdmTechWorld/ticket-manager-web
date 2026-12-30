@@ -76,7 +76,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 ## 10. [Tableau de bord](specs/10-dashboard.md)
 
-- [ ] P10-01 Créer les indicateurs synthétiques
+- [x] P10-01 Créer les indicateurs synthétiques
 - [ ] P10-02 Tracer la répartition par statut
 - [ ] P10-03 Tracer la répartition par priorité
 - [ ] P10-04 Présenter la charge des agents
