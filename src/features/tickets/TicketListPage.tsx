@@ -6,7 +6,7 @@ import { normalizeApiError } from '@/api/errors'
 import type { ListData } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
 import { Breadcrumbs } from '@/app/Breadcrumbs'
-import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { FormField } from '@/components/ui/form-field'
 import { Feedback } from '@/components/ui/feedback'
 import { env } from '@/config/env'
@@ -236,28 +236,13 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
         )}
       </div>
       {!waiting && query.isSuccess && !query.isFetching && (
-        <nav
-          aria-label="Pagination des tickets"
-          className="mt-5 flex flex-wrap items-center justify-between gap-3"
-        >
-          <Button variant="secondary" disabled={page === 0} onClick={() => goToPage(page - 1)}>
-            Précédent
-          </Button>
-          <span
-            role="status"
-            className="text-sm max-sm:order-first max-sm:w-full max-sm:text-center"
-          >
-            Page {page + 1}
-            {pages !== undefined && pages > page ? ' sur ' + pages : ''}
-          </span>
-          <Button
-            variant="secondary"
-            disabled={!query.data.items.length || !pages || page + 1 >= pages}
-            onClick={() => goToPage(page + 1)}
-          >
-            Suivant
-          </Button>
-        </nav>
+        <Pagination
+          label="Pagination des tickets"
+          page={page}
+          pages={pages}
+          empty={!query.data.items.length}
+          goToPage={goToPage}
+        />
       )}
     </>
   )

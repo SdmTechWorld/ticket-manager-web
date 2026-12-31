@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate } from 'react-router-dom'
 import { api } from '@/api/client'
@@ -9,6 +9,7 @@ import { Breadcrumbs } from '@/app/Breadcrumbs'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Feedback } from '@/components/ui/feedback'
+import { Pagination } from '@/components/ui/pagination'
 import { Table } from '@/components/ui/table'
 import { env } from '@/config/env'
 import { roles } from '@/features/auth/roles'
@@ -51,18 +52,21 @@ function UserRow({ user }: { user: UserResponse }) {
 export default function UserListPage({ userId }: { userId: string }) {
   const client = useQueryClient()
   const keys = queryKeys(userId)
+  const [page, setPage] = useState(0)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const params = { page, size: 20 }
   const query = useQuery({
-    queryKey: keys.users(),
+    queryKey: keys.users(params),
     staleTime: 0,
     gcTime: 0,
     queryFn: async ({ signal }) => {
-      const { data } = await api.get<UserPage>('/users', { signal })
+      const { data } = await api.get<UserPage>('/users', { params, signal })
       if (
         !Array.isArray(data?.items) ||
         data.items.some((user) => !user || typeof user !== 'object' || Array.isArray(user))
       )
         throw new Error('Liste invalide')
-      return data.items
+      return { ...data, items: data.items }
     },
   })
   const forbidden = query.isError && normalizeApiError(query.error)?.status === 403
@@ -72,12 +76,18 @@ export default function UserListPage({ userId }: { userId: string }) {
     void refreshProfile(client, userId)
   }, [client, forbidden, userId])
   if (forbidden) return <Navigate replace to="/403" />
+  const total = query.data?.totalElements
+  const pages =
+    query.data?.totalPages ??
+    (typeof total === 'number' ? Math.ceil(total / params.size) : undefined)
   const loading = query.isPending || query.isFetching || query.isPaused
   return (
     <>
       <title>{'Utilisateurs · ' + env.appName}</title>
       <Breadcrumbs title="Utilisateurs" />
-      <h1 className="mb-6">Utilisateurs</h1>
+      <h1 ref={heading} tabIndex={-1} className="mb-6">
+        Utilisateurs
+      </h1>
       {loading ? (
         <Feedback
           state="loading"
@@ -89,12 +99,12 @@ export default function UserListPage({ userId }: { userId: string }) {
           message="Impossible de charger les utilisateurs."
           onRetry={() => void query.refetch()}
         />
-      ) : !query.data.length ? (
+      ) : !query.data.items.length ? (
         <Feedback state="empty" message="Aucun utilisateur à afficher." />
       ) : (
         <Feedback state="idle" />
       )}
-      {!loading && query.isSuccess && query.data.length > 0 && (
+      {!loading && query.isSuccess && query.data.items.length > 0 && (
         <Card aria-label="Comptes" className="p-3 md:p-5">
           <Table caption="Liste des utilisateurs" className="max-md:block md:table-fixed">
             <thead className="max-md:sr-only">
@@ -108,12 +118,24 @@ export default function UserListPage({ userId }: { userId: string }) {
               </tr>
             </thead>
             <tbody className="max-md:grid max-md:gap-3">
-              {query.data.map((user, index) => (
+              {query.data.items.map((user, index) => (
                 <UserRow key={user.id ?? index} user={user} />
               ))}
             </tbody>
           </Table>
         </Card>
+      )}
+      {!loading && query.isSuccess && (
+        <Pagination
+          label="Pagination des utilisateurs"
+          page={page}
+          pages={pages}
+          empty={!query.data.items.length}
+          goToPage={(index) => {
+            setPage(index)
+            heading.current?.focus()
+          }}
+        />
       )}
     </>
   )

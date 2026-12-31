@@ -1804,11 +1804,71 @@ test('relance la liste des utilisateurs invalide et distingue une réponse vide'
 test('masque les utilisateurs en cache et purge les autres pages après un refus', async () => {
   const client = createQueryClient()
   const keys = queryKeys(account.id)
-  client.setQueryData(keys.users(), [account])
-  client.setQueryData(keys.users({ page: 1 }), [account])
+  client.setQueryData(keys.users({ page: 0, size: 20 }), { items: [account] })
+  client.setQueryData(keys.users({ page: 1, size: 20 }), { items: [account] })
   server.use(http.get(usersUrl, () => new HttpResponse(null, { status: 403 })))
   visit('/admin/users', 'ADMIN', undefined, client)
   expect(screen.queryByText(account.email)).toBeNull()
   await screen.findByText('/403')
   await waitFor(() => expect(client.getQueriesData({ queryKey: keys.userLists })).toHaveLength(0))
+})
+
+test('pagine les utilisateurs au clavier entre première et dernière page sans tri local', async () => {
+  const user = userEvent.setup()
+  const requests: Record<string, string>[] = []
+  server.use(
+    http.get(usersUrl, ({ request }) => {
+      const params = Object.fromEntries(new URL(request.url).searchParams)
+      requests.push(params)
+      return HttpResponse.json(
+        params.page === '0'
+          ? { items: [{ id: ticket, name: 'Zoé' }], totalPages: 2 }
+          : {
+              items: [
+                { id: '00000000-0000-4000-8000-000000000001', name: 'Yves' },
+                { id: '00000000-0000-4000-8000-000000000002', name: 'Alice' },
+              ],
+              totalElements: 22,
+            },
+      )
+    }),
+  )
+  visit('/admin/users', 'ADMIN')
+  await screen.findByText('Page 1 sur 2')
+  expect(screen.getByRole('button', { name: 'Précédent' })).toBeDisabled()
+  screen.getByRole('button', { name: 'Suivant' }).focus()
+  await user.keyboard('{Enter}')
+  await screen.findByText('Page 2 sur 2')
+  expect(screen.getByRole('heading', { name: 'Utilisateurs' })).toHaveFocus()
+  expect(screen.queryByText('Zoé')).toBeNull()
+  expect(
+    screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0].textContent),
+  ).toEqual(['Yves', 'Alice'])
+  expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: 'Précédent' }))
+  expect(await screen.findByText('Zoé')).toBeVisible()
+  expect(requests).toEqual(['0', '1', '0'].map((page) => ({ page, size: '20' })))
+})
+
+test('permet de revenir depuis une page vide des utilisateurs', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.get(usersUrl, ({ request }) =>
+      HttpResponse.json(
+        new URL(request.url).searchParams.get('page') === '0'
+          ? { items: [account], totalPages: 2 }
+          : { items: [], totalPages: 1 },
+      ),
+    ),
+  )
+  visit('/admin/users', 'ADMIN')
+  await user.click(await screen.findByRole('button', { name: 'Suivant' }))
+  expect(await screen.findByText('Aucun utilisateur à afficher.')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
+  expect(screen.getByText('Page 2')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Précédent' }))
+  expect(await screen.findByText(account.email)).toBeVisible()
 })

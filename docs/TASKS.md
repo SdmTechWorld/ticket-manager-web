@@ -85,7 +85,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 ## 11. [Administration](specs/11-user-management.md)
 
 - [x] P11-01 Afficher les utilisateurs
-- [ ] P11-02 Paginer les comptes
+- [x] P11-02 Paginer les comptes
 - [ ] P11-03 Changer un rôle
 - [ ] P11-04 Expliquer les conflits administratifs
 - [ ] P11-05 Tester la révocation des permissions
