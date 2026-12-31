@@ -9,6 +9,7 @@ export default function DistributionDonut({
     <PieChart width={200} height={200} accessibilityLayer={false}>
       <Pie
         data={data}
+        rootTabIndex={-1}
         dataKey="value"
         nameKey="label"
         startAngle={90}
