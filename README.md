@@ -41,7 +41,7 @@ de passer directement au contenu principal.
 Le volet affiche les tickets et le profil pour tous les comptes connectés.
 Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
-Sur `/admin/users`, les administrateurs consultent la première page de `GET /users` dans l’ordre du serveur. Chaque compte affiche le nom, l’adresse e-mail, le rôle et la date de création en UTC.
+Sur `/admin/users`, les administrateurs consultent les comptes par pages de 20 via `GET /users`. « Précédent » et « Suivant » conservent l’ordre par UUID fourni par le serveur. Chaque compte affiche le nom, l’adresse e-mail, le rôle et la date de création en UTC.
 
 Une fois l’accès au ticket vérifié, le fil affiche les commentaires par pages de 20, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
 Chaque commentaire indique « Vous » pour le compte connecté ou l’UUID de son auteur. Sa date et son heure utilisent le fuseau local du navigateur.
