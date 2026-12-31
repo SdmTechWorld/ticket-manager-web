@@ -24,7 +24,7 @@ nécessite une API active avec un compte existant. Après succès, le jeton rest
 en mémoire. La page attend la validation du profil par `GET /auth/me` avant
 d’ouvrir la destination interne autorisée, ou par défaut `/tickets` pour un
 client et `/dashboard` pour le personnel. Le serveur reste responsable des
-autorisations. Les écrans métier sont encore provisoires.
+autorisations. Sur la liste des utilisateurs et le tableau de bord, le retour sur l’onglet relance les requêtes. Après un refus 403, l’application quitte la page, retire les données interdites du cache et relit le profil avec le même JWT.
 Dans l’en-tête, ouvrir le menu du compte avec Entrée. Utiliser les flèches
 pour choisir « Mon profil » ou « Se déconnecter ». Échap referme le menu. Une
 expiration ou un rechargement sur une page privée impose une reconnexion.
