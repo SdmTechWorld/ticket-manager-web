@@ -16,7 +16,7 @@ import { roles } from '@/features/auth/roles'
 import { refreshPermissions } from '@/features/auth/session'
 
 import { RoleDialog } from './RoleDialog'
-import { useRoleChange } from './useRoleChange'
+import { roleChangeError, useRoleChange } from './useRoleChange'
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' })
 
@@ -123,7 +123,7 @@ export default function UserListPage({ userId }: { userId: string }) {
       )}
       {change.isError && (
         <p role="alert" className="mb-4 text-destructive">
-          Impossible de modifier le rôle. Vérifiez le compte et réessayez.
+          {roleChangeError(change.error)}
         </p>
       )}
       {loading ? (

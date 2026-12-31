@@ -49,11 +49,11 @@ function visit() {
   )
   return client
 }
-async function choose() {
+async function choose(target = 'AGENT') {
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: /Changer le rôle de/ }))
   expect(screen.getByRole('button', { name: 'Confirmer le changement' })).toBeDisabled()
-  await user.selectOptions(screen.getByRole('combobox', { name: 'Nouveau rôle' }), 'AGENT')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Nouveau rôle' }), target)
   return user
 }
 test('annule puis confirme le rôle seul et recharge la liste des comptes', async () => {
@@ -109,7 +109,7 @@ test.each([200, 500])(
   },
 )
 
-test.each([400, 403, 409])('ne montre aucun succès après un refus %i', async (status) => {
+test.each([400, 403])('ne montre aucun succès après un refus %i', async (status) => {
   server.use(
     http.get(users, () => HttpResponse.json({ items: [other] })),
     http.patch(users + '/' + other.id + '/role', () => new HttpResponse(null, { status })),
@@ -163,5 +163,51 @@ test.each(['GET', 'PATCH'])(
     expect(screen.queryByText(ticket.title)).toBeNull()
     expect(await screen.findByText('Mon ticket')).toBeVisible()
     expect(reads).toBe(1)
+  },
+)
+
+test.each([
+  [
+    admin,
+    'AGENT',
+    'At least one administrator must remain.',
+    'Administrateur',
+    /dernier administrateur.*autre compte/,
+  ],
+  [
+    { ...other, role: 'AGENT' },
+    'CUSTOMER',
+    "Reassign or unassign this agent's tickets first.",
+    'Agent',
+    /tickets.*Réaffectez-les ou retirez leur affectation/,
+  ],
+  [other, 'AGENT', 'Détail interne sensible', 'Client', /conflit.*Actualisez la liste/],
+] as const)(
+  'explique le conflit 409 pour %j et conserve le rôle',
+  async (row, target, detail, label, message) => {
+    let patches = 0
+    server.use(
+      http.get(users, () => HttpResponse.json({ items: [row] })),
+      http.patch(users + '/' + row.id + '/role', () => {
+        patches++
+        return HttpResponse.json(
+          { status: 409, detail },
+          { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+        )
+      }),
+    )
+    const client = visit()
+    const user = await choose(target)
+    await user.click(screen.getByRole('button', { name: 'Confirmer le changement' }))
+    const alert = await screen.findByText(message)
+    expect(alert).toHaveAttribute('role', 'alert')
+    expect(alert).toHaveTextContent(/inchangé/)
+    expect(alert).not.toHaveTextContent(detail)
+    expect(screen.getByText(label)).toBeVisible()
+    expect(screen.queryByText('Rôle mis à jour.')).toBeNull()
+    expect(client.getQueryData(keys.me)).toEqual(admin)
+    await user.click(screen.getByRole('button', { name: /Changer le rôle de/ }))
+    expect(screen.getByRole('combobox')).toHaveValue(row.role)
+    expect(patches).toBe(1)
   },
 )
