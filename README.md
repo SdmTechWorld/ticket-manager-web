@@ -212,6 +212,7 @@ les simulations entre les tests. Utiliser uniquement des données fictives.
 ## Documentation
 
 - [Parcours, design et évolutions](docs/DESIGN.md)
+- [Audit du clavier, des thèmes et du responsive](docs/audit/README.md)
 - [Architecture et décisions techniques](docs/ARCHITECTURE.md)
 - [Contrat Spring Boot et limites actuelles](docs/API.md)
 - [60 tâches et 12 spécifications](docs/TASKS.md)

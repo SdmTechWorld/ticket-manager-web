@@ -92,7 +92,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 ## 12. [Qualité et livraison](specs/12-deployment.md)
 
-- [ ] P12-01 Auditer accessibilité et responsive
+- [x] P12-01 Auditer accessibilité et responsive
 - [ ] P12-02 Automatiser les parcours Playwright
 - [ ] P12-03 Configurer GitHub Actions
 - [ ] P12-04 Créer l’image Docker et la configuration Nginx

@@ -1600,6 +1600,7 @@ test.each([
 test('trace les priorités de basse à critique avec la même requête que les statuts', async () => {
   let calls = 0
   server.use(
+    http.get(env.apiBasePath + '/tickets', () => HttpResponse.json({ items: [unassigned] })),
     http.get(statsUrl, () => {
       calls++
       return HttpResponse.json({
@@ -1629,6 +1630,13 @@ test('trace les priorités de basse à critique avec la même requête que les s
     },
     { timeout: 5000 },
   )
+  for (const chart of [status, priority]) {
+    expect(chart.querySelector('[aria-hidden="true"] [tabindex="0"]')).toBeNull()
+  }
+  const list = await screen.findByRole('region', { name: 'Liste des tickets' })
+  screen.getByRole('link', { name: 'Voir les tickets' }).focus()
+  await userEvent.setup().tab()
+  expect(list).toHaveFocus()
   expect(calls).toBe(1)
 })
 
