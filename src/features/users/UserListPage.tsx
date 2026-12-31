@@ -15,9 +15,20 @@ import { env } from '@/config/env'
 import { roles } from '@/features/auth/roles'
 import { refreshProfile } from '@/features/auth/session'
 
+import { RoleDialog } from './RoleDialog'
+import { useRoleChange } from './useRoleChange'
+
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' })
 
-function UserRow({ user }: { user: UserResponse }) {
+function UserRow({
+  user,
+  userId,
+  change,
+}: {
+  user: UserResponse
+  userId: string
+  change: ReturnType<typeof useRoleChange>
+}) {
   const { name, email, role, createdAt } = user
   const created = typeof createdAt === 'string' ? Date.parse(createdAt) : NaN
   return (
@@ -29,9 +40,17 @@ function UserRow({ user }: { user: UserResponse }) {
         {typeof email === 'string' && email.trim() ? email : 'Adresse indisponible'}
       </td>
       <td>
-        <Badge tone={role === 'ADMIN' ? 'info' : role === 'AGENT' ? 'success' : 'neutral'}>
-          {typeof role === 'string' && Object.hasOwn(roles, role) ? roles[role] : 'Rôle inconnu'}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={role === 'ADMIN' ? 'info' : role === 'AGENT' ? 'success' : 'neutral'}>
+            {typeof role === 'string' && Object.hasOwn(roles, role) ? roles[role] : 'Rôle inconnu'}
+          </Badge>
+          <RoleDialog
+            user={user}
+            userId={userId}
+            pending={change.isPending}
+            submit={change.mutate}
+          />
+        </div>
       </td>
       <td className="text-muted-foreground">
         {Number.isFinite(created) ? (
@@ -51,9 +70,13 @@ function UserRow({ user }: { user: UserResponse }) {
 
 export default function UserListPage({ userId }: { userId: string }) {
   const client = useQueryClient()
+  const change = useRoleChange(userId)
   const keys = queryKeys(userId)
   const [page, setPage] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (change.isSuccess || change.isError) heading.current?.focus()
+  }, [change.isSuccess, change.isError])
   const params = { page, size: 20 }
   const query = useQuery({
     queryKey: keys.users(params),
@@ -75,7 +98,8 @@ export default function UserListPage({ userId }: { userId: string }) {
     client.removeQueries({ queryKey: queryKeys(userId).userLists })
     void refreshProfile(client, userId)
   }, [client, forbidden, userId])
-  if (forbidden) return <Navigate replace to="/403" />
+  if (forbidden || (change.isError && normalizeApiError(change.error)?.status === 403))
+    return <Navigate replace to="/403" />
   const total = query.data?.totalElements
   const pages =
     query.data?.totalPages ??
@@ -88,6 +112,21 @@ export default function UserListPage({ userId }: { userId: string }) {
       <h1 ref={heading} tabIndex={-1} className="mb-6">
         Utilisateurs
       </h1>
+      {change.isPending && (
+        <p role="status" className="mb-4">
+          Modification du rôle…
+        </p>
+      )}
+      {change.isSuccess && (
+        <p role="status" className="mb-4">
+          Rôle mis à jour.
+        </p>
+      )}
+      {change.isError && (
+        <p role="alert" className="mb-4 text-destructive">
+          Impossible de modifier le rôle. Vérifiez le compte et réessayez.
+        </p>
+      )}
       {loading ? (
         <Feedback
           state="loading"
@@ -119,19 +158,20 @@ export default function UserListPage({ userId }: { userId: string }) {
             </thead>
             <tbody className="max-md:grid max-md:gap-3">
               {query.data.items.map((user, index) => (
-                <UserRow key={user.id ?? index} user={user} />
+                <UserRow key={user.id ?? index} user={user} userId={userId} change={change} />
               ))}
             </tbody>
           </Table>
         </Card>
       )}
-      {!loading && query.isSuccess && (
+      {!loading && query.isSuccess && !change.isPending && (
         <Pagination
           label="Pagination des utilisateurs"
           page={page}
           pages={pages}
           empty={!query.data.items.length}
           goToPage={(index) => {
+            change.reset()
             setPage(index)
             heading.current?.focus()
           }}
