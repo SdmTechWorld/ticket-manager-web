@@ -3,7 +3,7 @@ import { api } from '@/api/client'
 import { normalizeApiError } from '@/api/errors'
 import { queryKeys } from '@/api/queryKeys'
 import type { UserResponse } from '@/api/generated/types.gen'
-import { refreshProfile, type Profile } from '@/features/auth/session'
+import { refreshPermissions, type Profile } from '@/features/auth/session'
 import type { RoleChange } from './RoleDialog'
 
 export function useRoleChange(userId: string) {
@@ -23,12 +23,7 @@ export function useRoleChange(userId: string) {
       if (id.toLowerCase() === userId.toLowerCase()) {
         // Retirer les anciens droits même si la relecture du profil échoue.
         client.setQueryData<Profile>(keys.me, (profile) => profile && { ...profile, role })
-        const profileQuery = client.getQueryCache().find({ queryKey: keys.me })
-        client.removeQueries({
-          queryKey: keys.root,
-          predicate: (query) => query !== profileQuery,
-        })
-        await refreshProfile(client, userId)
+        await refreshPermissions(client, userId)
         return
       }
       await Promise.all(
@@ -40,8 +35,7 @@ export function useRoleChange(userId: string) {
     },
     onError: (error) => {
       if (normalizeApiError(error)?.status === 403) {
-        client.removeQueries({ queryKey: keys.userLists })
-        void refreshProfile(client, userId)
+        void refreshPermissions(client, userId)
       }
     },
   })

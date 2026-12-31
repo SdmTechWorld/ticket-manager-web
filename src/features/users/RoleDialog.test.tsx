@@ -125,3 +125,43 @@ test.each([400, 403, 409])('ne montre aucun succès après un refus %i', async (
   }
   expect(screen.queryByText('Rôle mis à jour.')).toBeNull()
 })
+
+test.each(['GET', 'PATCH'])(
+  'purge les tickets administrateur après un refus de %s et recharge la liste client',
+  async (method) => {
+    let reads = 0
+    const denied = () => new HttpResponse(null, { status: 403 })
+    server.use(
+      http.get(users, () => (method === 'GET' ? denied() : HttpResponse.json({ items: [other] }))),
+      http.patch(users + '/' + other.id + '/role', denied),
+      http.get(me, () => HttpResponse.json({ ...admin, role: 'CUSTOMER' })),
+      http.get(env.apiBasePath + '/tickets', () => {
+        reads++
+        return HttpResponse.json({ items: [{ id: crypto.randomUUID(), title: 'Mon ticket' }] })
+      }),
+    )
+    const client = visit()
+    const ticket = { id: crypto.randomUUID(), title: 'Ticket confidentiel', createdBy: other.id }
+    client.setQueryData(keys.tickets(), { items: [ticket] })
+    client.setQueryData(keys.ticketView(ticket.id), ticket)
+    client.setQueryData(keys.comments(ticket.id), { items: [] })
+    const unrelated = queryKeys(other.id).tickets()
+    client.setQueryData(unrelated, { items: [] })
+    const user = userEvent.setup()
+    if (method === 'PATCH') {
+      await choose()
+      await user.click(screen.getByRole('button', { name: 'Confirmer le changement' }))
+    }
+    const back = await screen.findByRole('link', { name: 'Retour à mon espace' })
+    await waitFor(() => expect(back).toHaveAttribute('href', '/tickets'))
+    expect(client.getQueryData(keys.tickets())).toBeUndefined()
+    expect(client.getQueryData(keys.ticketView(ticket.id))).toBeUndefined()
+    expect(client.getQueryData(keys.comments(ticket.id))).toBeUndefined()
+    expect(client.getQueryData(keys.dashboard)).toBeUndefined()
+    expect(client.getQueryData(unrelated)).toEqual({ items: [] })
+    await user.click(back)
+    expect(screen.queryByText(ticket.title)).toBeNull()
+    expect(await screen.findByText('Mon ticket')).toBeVisible()
+    expect(reads).toBe(1)
+  },
+)

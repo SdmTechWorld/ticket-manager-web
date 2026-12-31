@@ -13,7 +13,7 @@ import { Pagination } from '@/components/ui/pagination'
 import { Table } from '@/components/ui/table'
 import { env } from '@/config/env'
 import { roles } from '@/features/auth/roles'
-import { refreshProfile } from '@/features/auth/session'
+import { refreshPermissions } from '@/features/auth/session'
 
 import { RoleDialog } from './RoleDialog'
 import { useRoleChange } from './useRoleChange'
@@ -95,8 +95,7 @@ export default function UserListPage({ userId }: { userId: string }) {
   const forbidden = query.isError && normalizeApiError(query.error)?.status === 403
   useEffect(() => {
     if (!forbidden) return
-    client.removeQueries({ queryKey: queryKeys(userId).userLists })
-    void refreshProfile(client, userId)
+    void refreshPermissions(client, userId)
   }, [client, forbidden, userId])
   if (forbidden || (change.isError && normalizeApiError(change.error)?.status === 403))
     return <Navigate replace to="/403" />
