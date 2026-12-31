@@ -87,3 +87,15 @@ export async function refreshProfile(client: QueryClient, userId: string) {
     // Une erreur 401 est déjà traitée par le client HTTP.
   }
 }
+
+// Les clés des données privées dépendent du compte, mais pas de son rôle.
+// Purger avant la relecture, même si celle-ci échoue ou tarde à répondre.
+export function refreshPermissions(client: QueryClient, userId: string) {
+  const keys = queryKeys(userId)
+  const profileQuery = client.getQueryCache().find({ queryKey: keys.me })
+  client.removeQueries({
+    queryKey: keys.root,
+    predicate: (query) => query !== profileQuery,
+  })
+  return refreshProfile(client, userId)
+}
