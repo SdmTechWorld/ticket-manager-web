@@ -1,3 +1,4 @@
+import { roles } from '@/features/auth/roles'
 import { CalendarDays, Fingerprint, Mail } from 'lucide-react'
 import { Breadcrumbs } from '@/app/Breadcrumbs'
 import { Badge } from '@/components/ui/badge'
@@ -5,7 +6,6 @@ import { Card } from '@/components/ui/card'
 import { env } from '@/config/env'
 import type { Profile } from '@/features/auth/session'
 
-const roles = { CUSTOMER: 'Client', AGENT: 'Agent', ADMIN: 'Administrateur' }
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' })
 
 export function ProfilePage({ profile }: { profile: Profile }) {

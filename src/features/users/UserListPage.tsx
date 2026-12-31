@@ -1,0 +1,120 @@
+import { useEffect } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Navigate } from 'react-router-dom'
+import { api } from '@/api/client'
+import { normalizeApiError } from '@/api/errors'
+import type { UserPage, UserResponse } from '@/api/generated/types.gen'
+import { queryKeys } from '@/api/queryKeys'
+import { Breadcrumbs } from '@/app/Breadcrumbs'
+import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
+import { Feedback } from '@/components/ui/feedback'
+import { Table } from '@/components/ui/table'
+import { env } from '@/config/env'
+import { roles } from '@/features/auth/roles'
+import { refreshProfile } from '@/features/auth/session'
+
+const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' })
+
+function UserRow({ user }: { user: UserResponse }) {
+  const { name, email, role, createdAt } = user
+  const created = typeof createdAt === 'string' ? Date.parse(createdAt) : NaN
+  return (
+    <tr className="max-md:grid max-md:rounded-xl max-md:border max-md:p-4 max-md:[&_td]:p-1">
+      <td className="font-semibold wrap-anywhere">
+        {typeof name === 'string' && name.trim() ? name : 'Nom indisponible'}
+      </td>
+      <td className="wrap-anywhere">
+        {typeof email === 'string' && email.trim() ? email : 'Adresse indisponible'}
+      </td>
+      <td>
+        <Badge tone={role === 'ADMIN' ? 'info' : role === 'AGENT' ? 'success' : 'neutral'}>
+          {typeof role === 'string' && Object.hasOwn(roles, role) ? roles[role] : 'Rôle inconnu'}
+        </Badge>
+      </td>
+      <td className="text-muted-foreground">
+        {Number.isFinite(created) ? (
+          <>
+            <span aria-hidden className="md:hidden">
+              Créé le{' '}
+            </span>
+            <time dateTime={createdAt}>{dateFormat.format(created)}</time>
+          </>
+        ) : (
+          'Date indisponible'
+        )}
+      </td>
+    </tr>
+  )
+}
+
+export default function UserListPage({ userId }: { userId: string }) {
+  const client = useQueryClient()
+  const keys = queryKeys(userId)
+  const query = useQuery({
+    queryKey: keys.users(),
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<UserPage>('/users', { signal })
+      if (
+        !Array.isArray(data?.items) ||
+        data.items.some((user) => !user || typeof user !== 'object' || Array.isArray(user))
+      )
+        throw new Error('Liste invalide')
+      return data.items
+    },
+  })
+  const forbidden = query.isError && normalizeApiError(query.error)?.status === 403
+  useEffect(() => {
+    if (!forbidden) return
+    client.removeQueries({ queryKey: queryKeys(userId).userLists })
+    void refreshProfile(client, userId)
+  }, [client, forbidden, userId])
+  if (forbidden) return <Navigate replace to="/403" />
+  const loading = query.isPending || query.isFetching || query.isPaused
+  return (
+    <>
+      <title>{'Utilisateurs · ' + env.appName}</title>
+      <Breadcrumbs title="Utilisateurs" />
+      <h1 className="mb-6">Utilisateurs</h1>
+      {loading ? (
+        <Feedback
+          state="loading"
+          message={query.isPaused ? 'En attente de connexion…' : 'Chargement des utilisateurs…'}
+        />
+      ) : query.isError ? (
+        <Feedback
+          state="error"
+          message="Impossible de charger les utilisateurs."
+          onRetry={() => void query.refetch()}
+        />
+      ) : !query.data.length ? (
+        <Feedback state="empty" message="Aucun utilisateur à afficher." />
+      ) : (
+        <Feedback state="idle" />
+      )}
+      {!loading && query.isSuccess && query.data.length > 0 && (
+        <Card aria-label="Comptes" className="p-3 md:p-5">
+          <Table caption="Liste des utilisateurs" className="max-md:block md:table-fixed">
+            <thead className="max-md:sr-only">
+              <tr>
+                <th scope="col">Nom</th>
+                <th scope="col" className="md:w-[32%]">
+                  Adresse e-mail
+                </th>
+                <th scope="col">Rôle</th>
+                <th scope="col">Compte créé le</th>
+              </tr>
+            </thead>
+            <tbody className="max-md:grid max-md:gap-3">
+              {query.data.map((user, index) => (
+                <UserRow key={user.id ?? index} user={user} />
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      )}
+    </>
+  )
+}

@@ -14,24 +14,21 @@ import { TicketFormPage } from '@/features/tickets/TicketFormPage'
 import { TicketListPage } from '@/features/tickets/TicketListPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { ErrorPage } from './ErrorPage'
-import { Breadcrumbs } from './Breadcrumbs'
 import { routes } from './routes'
-import { lazy, useContext, useEffect, useState } from 'react'
-import { Link, matchPath, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
+import { lazy, Suspense, useContext, useEffect, useState } from 'react'
+import { matchPath, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, onLogout } from '@/api/client'
 import { normalizeApiError } from '@/api/errors'
 import type { TicketResponse } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Feedback } from '@/components/ui/feedback'
-import { env } from '@/config/env'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { CurrentUser } from '@/features/auth/SessionProvider'
 import type { Profile } from '@/features/auth/session'
 
+const UserListPage = lazy(() => import('@/features/users/UserListPage'))
 const Roadmap = lazy(() => import('@/Roadmap'))
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
@@ -54,25 +51,6 @@ function destination(from: unknown, profile: Profile) {
 function ErrorView({ code }: { code: 403 | 404 }) {
   const profile = useContext(CurrentUser)
   return <ErrorPage code={code} home={profile ? home(profile) : undefined} />
-}
-
-function Page({ title }: { title: string }) {
-  const profile = useContext(CurrentUser)
-  return (
-    <>
-      <title>{title + ' · ' + env.appName}</title>
-      <Breadcrumbs title={title} />
-      <Card className="p-6 sm:p-10">
-        <h1>{title}</h1>
-        <p className="wrap-anywhere">
-          Bienvenue, {profile?.name}. Cette page est en cours de préparation.
-        </p>
-        <Button asChild variant="secondary" className="mt-6">
-          <Link to="/">Plan de développement</Link>
-        </Button>
-      </Card>
-    </>
-  )
 }
 
 type TicketGateProps = { id: string; profile: Profile; edit: boolean }
@@ -167,6 +145,12 @@ function Protected({ route }: { route: (typeof routes)[number] }) {
   if (id && !uuid.test(id)) return <ErrorView code={404} />
   if (!profile) return <Navigate replace to="/login" state={{ from: pathname + search + hash }} />
   if (!route.roles.includes(profile.role)) return <Navigate replace to="/403" />
+  if (route.path === '/admin/users')
+    return (
+      <Suspense fallback={<Feedback state="loading" message="Chargement des utilisateurs…" />}>
+        <UserListPage userId={profile.id} />
+      </Suspense>
+    )
   if (route.path === '/dashboard') return <DashboardPage userId={profile.id} />
   if (route.path === '/tickets') return <TicketListPage role={profile.role} userId={profile.id} />
   if (route.path === '/tickets/new') return <TicketFormPage key={profile.id} userId={profile.id} />
@@ -180,7 +164,7 @@ function Protected({ route }: { route: (typeof routes)[number] }) {
         edit={route.path.endsWith('/edit')}
       />
     )
-  return <Page title={route.title} />
+  return <ErrorView code={404} />
 }
 
 export function AppRoutes() {
