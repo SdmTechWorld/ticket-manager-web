@@ -87,7 +87,7 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P11-01 Afficher les utilisateurs
 - [x] P11-02 Paginer les comptes
 - [x] P11-03 Changer un rôle
-- [ ] P11-04 Expliquer les conflits administratifs
+- [x] P11-04 Expliquer les conflits administratifs
 - [ ] P11-05 Tester la révocation des permissions
 
 ## 12. [Qualité et livraison](specs/12-deployment.md)

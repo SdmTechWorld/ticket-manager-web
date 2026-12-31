@@ -43,6 +43,7 @@ Les agents et administrateurs accèdent aussi au tableau de bord. Le lien
 « Utilisateurs » est réservé aux administrateurs.
 Sur `/admin/users`, les administrateurs consultent les comptes par pages de 20 via `GET /users`. « Précédent » et « Suivant » conservent l’ordre par UUID fourni par le serveur. Chaque compte affiche le nom, l’adresse e-mail, le rôle et la date de création en UTC.
 « Changer » ouvre une confirmation pour le compte choisi. Seul le nouveau rôle est envoyé à `PATCH /users/{id}/role`. Après une modification de son propre rôle, l’administrateur quitte la liste et le profil est relu via `GET /auth/me`.
+En cas de conflit HTTP 409, le rôle reste inchangé. Pour changer le rôle du dernier administrateur, nommez d’abord un autre administrateur. Si des tickets sont affectés à un agent, réaffectez-les ou retirez leur affectation avant de changer son rôle.
 
 Une fois l’accès au ticket vérifié, le fil affiche les commentaires par pages de 20, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
 Chaque commentaire indique « Vous » pour le compte connecté ou l’UUID de son auteur. Sa date et son heure utilisent le fuseau local du navigateur.
