@@ -146,6 +146,7 @@ test.each([
 const filters = '?q=acc%C3%A8s+VPN%26wifi&status=OPEN&sort=title%2Casc&page=3&size=20#liste'
 
 beforeEach(() => {
+  server.use(http.get(env.apiBasePath + '/users', () => HttpResponse.json({ items: [] })))
   server.use(http.get(env.apiBasePath + '/dashboard/stats', () => HttpResponse.json({})))
   server.use(
     http.get(env.apiBasePath + '/tickets/:id/comments', () => HttpResponse.json({ items: [] })),
@@ -1746,4 +1747,68 @@ test('refuse le tableau de bord si les tickets récents renvoient 403', async ()
   visit('/dashboard', 'AGENT')
   await screen.findByText('/403')
   expect(screen.queryByText('Tickets récents')).toBeNull()
+})
+
+const usersUrl = env.apiBasePath + '/users'
+
+test.each(['CUSTOMER', 'AGENT'] as const)(
+  'refuse la liste des utilisateurs sans requête pour %s',
+  async (role) => {
+    let calls = 0
+    server.use(
+      http.get(usersUrl, () => {
+        calls++
+        return HttpResponse.json({ items: [account] })
+      }),
+    )
+    visit('/admin/users', role)
+    await screen.findByText('/403')
+    expect(calls).toBe(0)
+    expect(screen.queryByText(account.email)).toBeNull()
+  },
+)
+
+test('affiche les utilisateurs dans l’ordre du serveur et traite les noms comme du texte', async () => {
+  server.use(
+    http.get(usersUrl, () =>
+      HttpResponse.json({
+        items: [
+          { ...account, name: '<b>Zoé</b>', role: 'ADMIN', createdAt: '2024-02-29T23:50:00Z' },
+          { name: 'Alice', role: 'AGENT', createdAt: 'invalide' },
+          { name: 'Luc', role: 'CUSTOMER' },
+        ],
+      }),
+    ),
+  )
+  visit('/admin/users', 'ADMIN')
+  expect(screen.getByText('Chargement des utilisateurs…')).toBeVisible()
+  const table = within(await screen.findByRole('table', { name: 'Liste des utilisateurs' }))
+  expect(
+    table
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0].textContent),
+  ).toEqual(['<b>Zoé</b>', 'Alice', 'Luc'])
+  for (const text of [account.email, 'Administrateur', 'Agent', 'Client', '29 février 2024'])
+    expect(table.getByText(text)).toBeVisible()
+  expect(table.getAllByText('Date indisponible')).toHaveLength(2)
+})
+
+test('relance la liste des utilisateurs invalide et distingue une réponse vide', async () => {
+  server.use(http.get(usersUrl, () => HttpResponse.json({ items: [null] }), { once: true }))
+  visit('/admin/users', 'ADMIN')
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Réessayer' }))
+  expect(await screen.findByText('Aucun utilisateur à afficher.')).toBeVisible()
+})
+
+test('masque les utilisateurs en cache et purge les autres pages après un refus', async () => {
+  const client = createQueryClient()
+  const keys = queryKeys(account.id)
+  client.setQueryData(keys.users(), [account])
+  client.setQueryData(keys.users({ page: 1 }), [account])
+  server.use(http.get(usersUrl, () => new HttpResponse(null, { status: 403 })))
+  visit('/admin/users', 'ADMIN', undefined, client)
+  expect(screen.queryByText(account.email)).toBeNull()
+  await screen.findByText('/403')
+  await waitFor(() => expect(client.getQueriesData({ queryKey: keys.userLists })).toHaveLength(0))
 })
