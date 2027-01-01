@@ -62,7 +62,19 @@ jobs:
       - id: e2e
         env:
           E2E_API_JAR: backend/target/ticket-manager-0.0.1-SNAPSHOT.jar
-        run: npm run test:e2e
+        run: |
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          if ! npm run test:e2e > "$log" 2>&1; then
+            phase=build
+            if grep -q 'built in' "$log"; then phase=PostgreSQL; fi
+            if grep -q 'API de test indisponible' "$log"; then phase=Spring; fi
+            if grep -q 'config.webServer' "$log"; then phase=Vite; fi
+            if grep -q 'Running .* tests' "$log"; then phase=Playwright; fi
+            locations=$(grep -oE 'tickets[.]spec[.]ts:[0-9]+:[0-9]+' "$log" | sort -u | paste -sd ' ' || true)
+            echo "::error::Échec $phase $locations"
+            exit 1
+          fi
 
       # Liste fermée de résultats GitHub. Aucun message, fichier de test ou contenu de la PR.
       - name: Préparer le rapport d’échec
