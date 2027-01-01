@@ -125,10 +125,31 @@ Par défaut, le navigateur appelle `/api/v1/tickets?page=0&size=20` sur
 l’origine du frontend. Vite relaie les requêtes sous `/api/` sans réécriture.
 Le client ajoute le jeton en mémoire aux seules opérations protégées du
 [contrat API](docs/API.md#session-et-erreurs).
-En production, configurer le proxy du serveur web pour conserver ce chemin.
+En production, Nginx conserve ce chemin.
 
 Exécuter `node --test tests/proxy.test.mjs` pour vérifier le transfert avec un
 serveur HTTP local temporaire, sans lancer Spring Boot.
+
+## Image Docker et Nginx
+
+Construire depuis la racine du dépôt avec Docker BuildKit. Le réseau Docker
+`tickets` doit déjà héberger Spring Boot sous le nom ou alias `api` sur le
+port 8080. Seul le port du frontend doit être publié pour le navigateur.
+
+```sh
+docker build -t ticket-manager-web:local .
+docker run --rm --network tickets -p 127.0.0.1:8081:8080 ticket-manager-web:local
+```
+
+Ouvrir `http://localhost:8081`. Nginx sert le build Vite avec les valeurs
+publiques par défaut. Les fichiers `.env` locaux sont exclus. Derrière un
+proxy TLS interne, ajouter au build l’option
+`--secret id=ca,src=/etc/ssl/certs/ca-certificates.crt` pour utiliser
+temporairement les certificats de confiance du système pendant `npm ci`.
+
+Exécuter `bash tests/nginx.sh` après la construction pour vérifier les liens
+directs, les ressources et le transfert des succès et erreurs HTTP avec une
+API simulée sur un réseau Docker temporaire indépendant de `tickets`.
 
 ## Types OpenAPI
 
