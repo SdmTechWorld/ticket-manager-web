@@ -34,9 +34,11 @@ et Lucide les pictogrammes. Éviter de dupliquer les réponses dans un store.
 ## Livraison
 
 En développement, Vite transmet les requêtes sous `/api/` au service Spring sur le port 8080.
-En production, Nginx servira la SPA et relaiera /api vers Spring sur la
-même origine. Les liens directs doivent fonctionner sans transformer les
-erreurs API en HTML. Seul Spring accède à PostgreSQL. Les variables VITE_
+En production, Nginx écoute sans privilèges sur le port 8080 et sert le contenu
+de `dist/`. Les liens directs chargent `index.html`. Les fichiers absents sous
+`/assets/` renvoient 404. Nginx relaie `/api/` vers `api:8080` via le DNS Docker,
+sur la même origine pour le navigateur, en conservant le chemin et les erreurs HTTP.
+Seul Spring accède à PostgreSQL. Les variables VITE_
 sont publiques. Garder toutes les clés de signature côté serveur.
 
 Vitest et Testing Library couvrent les interactions sous jsdom. MSW simule les
