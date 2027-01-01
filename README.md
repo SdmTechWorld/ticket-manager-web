@@ -209,6 +209,26 @@ l’erreur. Attendre la fin des appels asynchrones avant de terminer le test.
 Le [fichier de préparation](src/test/setup.ts) nettoie le DOM et réinitialise
 les simulations entre les tests. Utiliser uniquement des données fictives.
 
+## Parcours Playwright
+
+La commande dédiée utilise Chromium et l’API Spring Boot réelle. Elle est indépendante de `npm run verify`. Prévoir Bash, Docker, Java 21, OpenSSL, curl et les ports locaux 4182 et 18082 libres. Placer le dépôt de l’API à côté de ce dépôt ou indiquer le chemin du JAR avec `E2E_API_JAR`.
+
+```sh
+npm ci
+npx playwright install chromium
+(cd ../codex-api-demo && ./mvnw -DskipTests package)
+npm run test:e2e
+```
+
+Avec un navigateur déjà installé, remplacer l’installation de Chromium et la dernière commande par `E2E_CHROMIUM=/usr/bin/chromium npm run test:e2e`. Pour sélectionner un parcours, ajouter par exemple `-- -g réouverture`.
+
+Le lanceur compile dans `.e2e-dist/`, démarre PostgreSQL 17 dans un conteneur jetable et lance le JAR local sur le port 18082. L’aperçu Vite sur le port 4182 relaie les requêtes vers cette instance dédiée. Chaque scénario inscrit des comptes aléatoires via l’API et ouvre un contexte de navigateur distinct par personne. Pour préparer le compte agent, le test attribue ce rôle en SQL uniquement dans le conteneur temporaire.
+
+1. Un client se connecte et crée un ticket. Un autre client reçoit une 404 sur le lien direct et retrouve une liste vide.
+2. Un agent répond et résout un ticket, puis le rouvre. Le client vérifie les deux statuts et lit la réponse.
+
+Le lanceur arrête le processus Java et le conteneur en fin de test, même en cas d’échec. Les traces, vidéos et captures Playwright sont désactivées. Ne pas publier de données de session.
+
 ## Documentation
 
 - [Parcours, design et évolutions](docs/DESIGN.md)

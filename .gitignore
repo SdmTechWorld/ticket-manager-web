@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.e2e-dist/
 coverage/
 .env*
 !.env.example
@@ -7,3 +8,6 @@ coverage/
 *.log
 .idea/
 .DS_Store
+
+test-results/
+playwright-report/
