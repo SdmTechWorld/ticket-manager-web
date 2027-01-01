@@ -96,4 +96,4 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 - [x] P12-02 Automatiser les parcours Playwright
 - [x] P12-03 Configurer GitHub Actions
 - [x] P12-04 Créer l’image Docker et la configuration Nginx
-- [ ] P12-05 Vérifier le déploiement complet
+- [x] P12-05 Vérifier le déploiement complet

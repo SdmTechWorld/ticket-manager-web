@@ -1,0 +1,17 @@
+# Surcharge du compose.yaml de codex-api-demo pour le test de déploiement.
+services:
+  api:
+    ports: !reset []
+  web:
+    image: ticket-manager-web:local
+    pull_policy: never
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1::8080'
+    healthcheck:
+      test: ['CMD', 'wget', '-Y', 'off', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 2s
+      timeout: 3s
+      retries: 15

@@ -22,6 +22,7 @@
     "test:watch": "vitest watch",
     "api:generate": "openapi-ts -i ./openapi/ticket-manager.json -o ./src/api/generated -p @hey-api/typescript",
     "api:check": "node --test tests/openapi.test.mjs",
+    "test:deployment": "node tests/deployment.mjs",
     "test:e2e": "bash e2e/run.sh"
   },
   "dependencies": {

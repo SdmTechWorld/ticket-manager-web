@@ -250,6 +250,34 @@ Le lanceur compile dans `.e2e-dist/`, démarre PostgreSQL 17 dans un conteneur j
 
 Le lanceur arrête le processus Java et le conteneur en fin de test, même en cas d’échec. Les traces, vidéos et captures Playwright sont désactivées. Ne pas publier de données de session.
 
+## Vérifier le déploiement complet
+
+Utiliser Docker Compose v2.24.4 ou supérieur, Java 21, Node 24 et Chromium.
+Depuis la racine du frontend, préparer les deux builds puis lancer le test
+avec le dépôt `codex-api-demo` voisin. Pour un autre emplacement, définir
+`API_DIR` avec le chemin du dépôt avant ces commandes.
+
+```sh
+npm ci
+npx playwright install chromium
+(cd "${API_DIR:-../codex-api-demo}" && ./mvnw -DskipTests package)
+docker build -t ticket-manager-web:local .
+npm run test:deployment
+```
+
+Avec Chromium système, utiliser `E2E_CHROMIUM=/usr/bin/chromium npm run test:deployment`.
+Relancer les builds après modification des sources. Ce test est indépendant de
+`npm run verify` et des parcours sur l’aperçu Vite.
+
+Le test complète le fichier Compose de l’API avec [la surcharge web](tests/compose.web.yaml).
+Il crée un projet isolé avec des secrets aléatoires et publie uniquement Nginx
+sur un port local dynamique. Après inscription via le proxy, le client se connecte
+dans React et crée un ticket. Le test ferme la session navigateur et recrée les
+trois conteneurs en conservant le volume PostgreSQL. Dans une nouvelle session,
+le lien direct doit conduire à la connexion puis au même ticket avec son titre
+et sa description. Le nettoyage final supprime le volume de test, y compris en
+cas d’échec du parcours.
+
 ## Intégration continue
 
 À chaque ouverture, réouverture ou mise à jour d’une PR, [GitHub Actions](.github/workflows/verify.yml) exécute `npm ci` sous Node.js 24 puis les étapes de `npm run verify` séparément pour identifier le contrôle en échec. Les tests Node incluent la vérification du contrat OpenAPI. Le build inclut TypeScript.
