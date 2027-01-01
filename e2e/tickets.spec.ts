@@ -64,6 +64,23 @@ test('connexion et création puis refus du lien direct pour un autre client', as
   await expect(other.getByText('Aucun ticket pour le moment.')).toBeVisible()
 })
 
+async function revisitTicket(page: Page, path: string, status: string) {
+  await page.bringToFront()
+  await page.getByRole('link', { name: 'Retour aux tickets' }).click()
+  const link = page.getByRole('link', { name: new RegExp(title) })
+  await expect(link).toHaveAttribute('href', path)
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.request().method() === 'GET' && new URL(res.url()).pathname === '/api/v1' + path,
+    ),
+    link.click(),
+  ])
+  expect(response.status()).toBe(200)
+  await expect(page).toHaveURL(path)
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await expect(page.getByRole('article').getByText(status, { exact: true })).toBeVisible()
+}
+
 test('réponse agent, résolution et réouverture visibles par le client', async ({
   page,
   browser,
@@ -79,14 +96,11 @@ test('réponse agent, résolution et réouverture visibles par le client', async
   await expect(agent.getByText(reply, { exact: true })).toBeVisible()
   await agent.getByRole('button', { name: 'Marquer comme résolu' }).click()
   await expect(agent.getByText('Résolu', { exact: true })).toBeVisible()
-  await page.getByRole('link', { name: 'Retour aux tickets' }).click()
-  await page.getByRole('link', { name: new RegExp(title) }).click()
-  await expect(page.getByText('Résolu', { exact: true })).toBeVisible()
+  await revisitTicket(page, path, 'Résolu')
   await expect(page.getByRole('button', { name: 'Rouvrir le ticket' })).toHaveCount(0)
+  await agent.bringToFront()
   await agent.getByRole('button', { name: 'Rouvrir le ticket' }).click()
   await expect(agent.getByText('Ouvert', { exact: true })).toBeVisible()
-  await page.getByRole('link', { name: 'Retour aux tickets' }).click()
-  await page.getByRole('link', { name: new RegExp(title) }).click()
+  await revisitTicket(page, path, 'Ouvert')
   await expect(page.getByText(reply, { exact: true })).toBeVisible()
-  await expect(page.getByText('Ouvert', { exact: true })).toBeVisible()
 })

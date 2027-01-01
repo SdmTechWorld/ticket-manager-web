@@ -40,5 +40,4 @@ erreurs API en HTML. Seul Spring accède à PostgreSQL. Les variables VITE_
 sont publiques. Garder toutes les clés de signature côté serveur.
 
 Vitest et Testing Library couvrent les interactions sous jsdom. MSW simule les
-réponses HTTP dans les tests. Playwright teste les parcours réels avec des comptes isolés et une base PostgreSQL temporaire. Ajouter lint, tests
-et build à la vérification continue dès leur configuration.
+réponses HTTP dans les tests. Playwright teste les parcours réels avec des comptes isolés et une base PostgreSQL temporaire. Sur chaque PR, GitHub Actions exécute les contrôles frontend et le build avant les parcours Playwright.

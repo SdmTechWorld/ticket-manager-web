@@ -229,6 +229,14 @@ Le lanceur compile dans `.e2e-dist/`, démarre PostgreSQL 17 dans un conteneur j
 
 Le lanceur arrête le processus Java et le conteneur en fin de test, même en cas d’échec. Les traces, vidéos et captures Playwright sont désactivées. Ne pas publier de données de session.
 
+## Intégration continue
+
+À chaque ouverture, réouverture ou mise à jour d’une PR, [GitHub Actions](.github/workflows/verify.yml) exécute `npm ci` sous Node.js 24 puis les étapes de `npm run verify` séparément pour identifier le contrôle en échec. Les tests Node incluent la vérification du contrat OpenAPI. Le build inclut TypeScript.
+
+Après ces contrôles, le même job construit le JAR de l’API publique avec Java 21, installe Chromium et lance `npm run test:e2e` sur PostgreSQL temporaire. La révision de l’API est fixée dans l’étape `api`. Mettre à jour ce SHA lors d’un changement de version de référence du backend. Aucun secret de dépôt n’est requis.
+
+En cas d’échec, télécharger l’artefact `verification` depuis l’exécution GitHub Actions pendant sept jours. Seuls les intitulés fixes et les résultats des étapes sont conservés dans ce rapport. Les journaux bruts, noms de tests, traces et captures en sont exclus.
+
 ## Documentation
 
 - [Parcours, design et évolutions](docs/DESIGN.md)

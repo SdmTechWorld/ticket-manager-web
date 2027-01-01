@@ -1,0 +1,109 @@
+name: Vérification des PR
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - id: web
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - id: install
+        run: npm ci
+      - id: lint
+        run: npm run lint
+      - id: format
+        run: npm run format:check
+      - id: contracts
+        run: npm run test:node
+      - id: ui
+        run: npm run test:ui
+      - id: build
+        run: npm run build
+
+      - id: api
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SdmTechWorld/codex-api-demo
+          ref: efe6bd7f948ad8e41f7d25b6a77ef5e8d0553db7
+          path: backend
+          persist-credentials: false
+
+      - id: java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - id: jar
+        working-directory: backend
+        run: ./mvnw -B -DskipTests package
+      - id: chromium
+        run: npx playwright install --with-deps chromium
+      - id: e2e
+        env:
+          E2E_API_JAR: backend/target/ticket-manager-0.0.1-SNAPSHOT.jar
+        run: |
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          if ! npm run test:e2e > "$log" 2>&1; then
+            phase=build
+            if grep -q 'built in' "$log"; then phase=PostgreSQL; fi
+            if grep -q 'API de test indisponible' "$log"; then phase=Spring; fi
+            if grep -q 'config.webServer' "$log"; then phase=Vite; fi
+            if grep -q 'Running .* tests' "$log"; then phase=Playwright; fi
+            locations=$(grep -oE 'tickets[.]spec[.]ts:[0-9]+:[0-9]+' "$log" | sort -u | paste -sd ' ' || true)
+            echo "::error::Échec $phase $locations"
+            exit 1
+          fi
+
+      # Liste fermée de résultats GitHub. Aucun message, fichier de test ou contenu de la PR.
+      - name: Préparer le rapport d’échec
+        id: report
+        if: failure()
+        run: |
+          dir=$(mktemp -d)
+          echo "file=$dir/verification.txt" >> "$GITHUB_OUTPUT"
+          cat > "$dir/verification.txt" <<'REPORT'
+          Frontend       ${{ steps.web.outcome }}
+          Node.js        ${{ steps.node.outcome }}
+          npm ci         ${{ steps.install.outcome }}
+          ESLint         ${{ steps.lint.outcome }}
+          Prettier       ${{ steps.format.outcome }}
+          Node et API    ${{ steps.contracts.outcome }}
+          Vitest         ${{ steps.ui.outcome }}
+          TS et Vite     ${{ steps.build.outcome }}
+          Sources API    ${{ steps.api.outcome }}
+          Java           ${{ steps.java.outcome }}
+          Maven          ${{ steps.jar.outcome }}
+          Chromium       ${{ steps.chromium.outcome }}
+          Playwright     ${{ steps.e2e.outcome }}
+          REPORT
+
+      - name: Conserver le rapport d’échec
+        if: failure() && steps.report.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification
+          path: ${{ steps.report.outputs.file }}
+          retention-days: 7
+          if-no-files-found: error
