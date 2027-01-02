@@ -1,11 +1,15 @@
-import { useForm } from 'react-hook-form'
+import { useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '@/api/queryKeys'
+import { normalizeApiError } from '@/api/errors'
+import { useState } from 'react'
 import { api } from '@/api/client'
 import type { AssignTicketRequest, TicketResponse } from '@/api/generated/types.gen'
 import type { Profile } from '@/features/auth/session'
 import { useTicketPatch } from './useTicketPatch'
 
 export function useTicketAssignment(id: string, profile: Profile) {
-  const form = useForm<{ agent: string }>({ defaultValues: { agent: '' } })
+  const client = useQueryClient()
+  const [agent, setAgent] = useState('')
   const {
     submit: assign,
     pending,
@@ -18,7 +22,13 @@ export function useTicketAssignment(id: string, profile: Profile) {
     profile,
     async (assignedTo: string | null) => {
       const body: AssignTicketRequest = { assignedTo }
-      const { status, data } = await api.patch<TicketResponse>('/tickets/' + id + '/assign', body)
+      const { status, data } = await api
+        .patch<TicketResponse>('/tickets/' + id + '/assign', body)
+        .catch((cause) => {
+          if (normalizeApiError(cause)?.status === 409)
+            void client.invalidateQueries({ queryKey: queryKeys(profile.id).agents })
+          throw cause
+        })
       if (
         status !== 200 ||
         typeof data?.id !== 'string' ||
@@ -31,11 +41,12 @@ export function useTicketAssignment(id: string, profile: Profile) {
         throw new Error('Affectation non confirmée')
       return data
     },
-    () => form.reset(),
+    () => setAgent(''),
   )
   return {
     assign,
-    form,
+    agent,
+    setAgent,
     pending,
     saving,
     success,

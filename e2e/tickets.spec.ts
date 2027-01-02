@@ -88,6 +88,10 @@ test('réponse agent, résolution et réouverture visibles par le client', async
   const path = await createTicket(page)
   const agent = await browser.newPage()
   await signIn(agent, path, true)
+  const selection = agent.getByLabel('Agent à affecter')
+  await selection.selectOption({ label: 'Support' })
+  await agent.getByRole('button', { name: 'Affecter', exact: true }).click()
+  await expect(agent.getByRole('button', { name: 'Retirer l’agent' })).toBeVisible()
   await agent.getByRole('button', { name: 'Passer en cours' }).click()
   await expect(agent.getByText('En cours', { exact: true })).toBeVisible()
   const reply = 'Le réseau est de nouveau disponible.'

@@ -1,80 +1,51 @@
-import { useState } from 'react'
+import { uuid } from '@/lib/uuid'
+import { Navigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
-
-export const agentUuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i
+import type { Profile } from '@/features/auth/session'
+import { canManageTickets } from './ticketActions'
+import { useAgents } from './useAgents'
 
 type Props = {
   assignedTo?: string
-  self?: string
+  userId: string
+  role: Profile['role']
   onChange: (value: string) => void
 }
 
-export function AssignmentFilter({ assignedTo = '', self, onChange }: Props) {
-  const mine = self && assignedTo.toLowerCase() === self.toLowerCase()
-  const applied = mine ? 'mine' : agentUuid.test(assignedTo) ? 'agent' : assignedTo
-  const [edit, setEdit] = useState<{ source: string; draft: string; invalid: boolean } | null>(null)
-  if (edit && edit.source !== assignedTo) setEdit(null)
-  const draft = edit?.draft ?? (applied === 'agent' ? assignedTo : '')
-  const value = draft.trim().toLowerCase()
-  const custom = edit !== null || applied === 'agent'
-  const activeLabel = mine
-    ? 'Mes affectations'
-    : assignedTo === 'unassigned'
-      ? 'Non affectés'
-      : assignedTo
-
+export function AssignmentFilter({ assignedTo = '', userId, role, onChange }: Props) {
+  const { agents, hint, forbidden, retry } = useAgents(userId, canManageTickets(role))
+  if (forbidden) return <Navigate replace to="/403" />
+  const self = role === 'AGENT' ? userId.toLowerCase() : undefined
+  const value = assignedTo.toLowerCase()
+  const missing = uuid.test(value) && value !== self && !agents.some((agent) => agent.id === value)
   return (
-    <>
+    <div className="grid min-w-0 gap-2">
       <FormField
         as="select"
         name="assignedTo"
         label="Affectation"
-        value={custom ? 'agent' : applied}
-        onChange={(event) => {
-          const choice = event.target.value
-          setEdit(choice === 'agent' ? { source: assignedTo, draft: '', invalid: false } : null)
-          if (choice !== 'agent' && choice !== applied)
-            onChange(choice === 'mine' && self ? self : choice)
-        }}
+        value={value}
+        hint={hint}
+        onChange={(event) => onChange(event.target.value)}
       >
         <option value="">Tous les tickets</option>
         <option value="unassigned">Non affectés</option>
-        {self && <option value="mine">Mes affectations</option>}
-        <option value="agent">Agent par UUID</option>
+        {self && <option value={self}>Mes affectations</option>}
+        {missing && <option value={value}>Agent du lien · {value.slice(0, 8)}</option>}
+        {agents
+          .filter((agent) => agent.id !== self)
+          .map((agent) => (
+            <option key={agent.id} value={agent.id}>
+              {agent.label}
+            </option>
+          ))}
       </FormField>
-      {custom && (
-        <form
-          className="col-span-full flex flex-wrap items-start gap-3"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!agentUuid.test(value)) return setEdit({ source: assignedTo, draft, invalid: true })
-            setEdit(null)
-            if (value !== assignedTo.toLowerCase()) onChange(value)
-          }}
-        >
-          <FormField
-            label="UUID de l’agent"
-            wrapperClassName="flex-1 basis-80 max-w-lg"
-            autoComplete="off"
-            required
-            value={draft}
-            onChange={(event) => {
-              setEdit({ source: assignedTo, draft: event.target.value, invalid: false })
-            }}
-            hint={
-              assignedTo && value !== assignedTo.toLowerCase()
-                ? 'Filtre actif • ' + activeLabel
-                : undefined
-            }
-            error={edit?.invalid ? 'Saisissez un UUID valide.' : undefined}
-          />
-          <Button type="submit" className="sm:mt-7">
-            Appliquer
-          </Button>
-        </form>
+      {retry && (
+        <Button type="button" variant="outline" onClick={() => void retry()}>
+          Recharger les agents
+        </Button>
       )}
-    </>
+    </div>
   )
 }

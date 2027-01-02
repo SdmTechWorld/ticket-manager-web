@@ -8,6 +8,7 @@ import { queryKeys } from '@/api/queryKeys'
 import { env } from '@/config/env'
 import { CurrentUser } from '@/features/auth/SessionProvider'
 import type { Profile } from '@/features/auth/session'
+import { agentId, secondId, mockAgents } from '@/test/agents'
 import { server } from '@/test/server'
 import { AppRoutes } from './AppRoutes'
 import { createQueryClient } from './queryClient'
@@ -146,6 +147,7 @@ test.each([
 const filters = '?q=acc%C3%A8s+VPN%26wifi&status=OPEN&sort=title%2Casc&page=3&size=20#liste'
 
 beforeEach(() => {
+  mockAgents()
   server.use(http.get(env.apiBasePath + '/users', () => HttpResponse.json({ items: [] })))
   server.use(http.get(env.apiBasePath + '/dashboard/stats', () => HttpResponse.json({})))
   server.use(
@@ -747,9 +749,9 @@ test('un agent peut prendre le ticket puis retirer son affectation avec null', a
 })
 
 test.each(['ADMIN', 'AGENT'] as const)(
-  'valide l’UUID puis affecte au clavier pour %s',
+  'sélectionne par nom puis affecte au clavier pour %s',
   async (role) => {
-    const agent = crypto.randomUUID()
+    const agent = agentId
     const user = userEvent.setup()
     const bodies: unknown[] = []
     server.use(
@@ -759,16 +761,16 @@ test.each(['ADMIN', 'AGENT'] as const)(
       }),
     )
     visitAssignment(role)
-    const input = await screen.findByRole('textbox', { name: 'UUID de l’agent' })
+    const input = await screen.findByRole('combobox', { name: 'Agent à affecter' })
     if (role === 'ADMIN') expect(screen.queryByRole('button', { name: 'M’affecter' })).toBeNull()
-    await user.type(input, 'invalide{Enter}')
-    expect(await screen.findByText('Saisissez un UUID valide.')).toBeVisible()
-    expect(bodies).toHaveLength(0)
-    await user.clear(input)
-    await user.paste(' ' + agent.toUpperCase() + ' ')
+    const submit = screen.getByRole('button', { name: 'Affecter' })
+    expect(submit).toBeDisabled()
+    await screen.findByRole('option', { name: 'Alex' })
+    await user.selectOptions(input, 'Alex')
+    submit.focus()
     await user.keyboard('{Enter}')
     expect(await screen.findByText(agent)).toBeVisible()
-    expect(screen.getByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue('')
+    expect(screen.getByRole('combobox', { name: 'Agent à affecter' })).toHaveValue('')
     expect(bodies).toStrictEqual([{ assignedTo: agent }])
   },
 )
@@ -777,7 +779,7 @@ test.each([400, 409])(
   'conserve l’affectation si le serveur refuse un non-agent (%i)',
   async (status) => {
     const user = userEvent.setup()
-    const target = crypto.randomUUID()
+    const target = agentId
     server.use(
       http.patch(assignUrl, () =>
         HttpResponse.json(
@@ -787,12 +789,12 @@ test.each([400, 409])(
       ),
     )
     visitAssignment('AGENT')
-    await user.click(await screen.findByRole('textbox', { name: 'UUID de l’agent' }))
-    await user.paste(target)
-    await user.keyboard('{Enter}')
+    await screen.findByRole('option', { name: 'Alex' })
+    await user.selectOptions(screen.getByLabelText('Agent à affecter'), target)
+    await user.click(screen.getByRole('button', { name: 'Affecter' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/agent/)
     expect(screen.getByText('Non affecté')).toBeVisible()
-    expect(screen.getByDisplayValue(target)).toBeEnabled()
+    expect(screen.getByDisplayValue('Alex')).toBeEnabled()
   },
 )
 
@@ -801,17 +803,16 @@ test.each(['avant envoi', 'après correction'] as const)(
   async (scenario) => {
     const user = userEvent.setup()
     visitAssignment('AGENT')
-    const input = await screen.findByRole('textbox', { name: 'UUID de l’agent' })
-    await user.click(input)
+    const input = await screen.findByRole('combobox', { name: 'Agent à affecter' })
+    await screen.findByRole('option', { name: 'Sam' })
     if (scenario === 'après correction') {
       server.use(http.patch(assignUrl, () => new HttpResponse(null, { status: 400 })))
-      await user.paste(crypto.randomUUID())
-      await user.keyboard('{Enter}')
+      await user.selectOptions(input, agentId)
+      await user.click(screen.getByRole('button', { name: 'Affecter' }))
       await screen.findByRole('alert')
-      await user.clear(input)
     }
-    const draft = crypto.randomUUID().toUpperCase()
-    await user.paste(draft)
+    const draft = secondId
+    await user.selectOptions(input, draft)
     expect(input).toHaveValue(draft)
     let finish!: () => void
     const pending = new Promise<void>((resolve) => {
@@ -835,7 +836,7 @@ test.each(['avant envoi', 'après correction'] as const)(
       focusManager.setFocused(undefined)
       finish()
     }
-    expect(await screen.findByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue(draft)
+    expect(await screen.findByRole('combobox', { name: 'Agent à affecter' })).toHaveValue(draft)
   },
 )
 
@@ -896,13 +897,12 @@ test('recharge le statut après un conflit sans perdre le brouillon d’affectat
     }),
   )
   visit(detail, 'AGENT')
-  const draft = crypto.randomUUID()
-  await user.click(await screen.findByRole('textbox', { name: 'UUID de l’agent' }))
-  await user.paste(draft)
+  await screen.findByRole('option', { name: 'Sam' })
+  await user.selectOptions(screen.getByLabelText('Agent à affecter'), secondId)
   await user.click(screen.getByRole('button', { name: 'Passer en cours' }))
   expect(await screen.findByText('Résolu')).toBeVisible()
   expect(await screen.findByRole('alert')).toHaveTextContent(/conflit/)
-  expect(screen.getByDisplayValue(draft)).toBeEnabled()
+  expect(screen.getByDisplayValue('Sam')).toBeEnabled()
   expect(screen.getByRole('button', { name: 'Rouvrir le ticket' })).toBeEnabled()
 })
 
@@ -1879,4 +1879,56 @@ test('permet de revenir depuis une page vide des utilisateurs', async () => {
   expect(screen.getByText('Page 2')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Précédent' }))
   expect(await screen.findByText(account.email)).toBeVisible()
+})
+
+test('un refus du répertoire purge les données privées et quitte le détail', async () => {
+  const client = createQueryClient()
+  const keys = queryKeys(account.id)
+  client.setQueryData(keys.dashboard, { total: 1 })
+  server.use(http.get(env.apiBasePath + '/agents', () => new HttpResponse(null, { status: 403 })))
+  visitAssignment('AGENT', client)
+  await screen.findByText('/403')
+  expect(client.getQueryData(keys.dashboard)).toBeUndefined()
+  expect(client.getQueryData(keys.agents)).toBeUndefined()
+  expect(screen.queryByText('VPN')).toBeNull()
+})
+
+test('permet de recharger une liste indisponible puis signale un répertoire vide', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.get(env.apiBasePath + '/agents', () =>
+      HttpResponse.json({ items: [], page: 0, totalPages: 0 }),
+    ),
+  )
+  server.use(
+    http.get(env.apiBasePath + '/agents', () => new HttpResponse(null, { status: 400 }), {
+      once: true,
+    }),
+  )
+  visitAssignment('ADMIN')
+  await user.click(await screen.findByRole('button', { name: 'Recharger les agents' }))
+  expect(await screen.findByText('Aucun agent disponible.')).toBeVisible()
+  expect(screen.getByLabelText('Agent à affecter')).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Affecter' })).toBeDisabled()
+})
+
+test('retire le choix devenu inéligible après un conflit d’affectation', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.patch(assignUrl, () => {
+      server.use(
+        http.get(env.apiBasePath + '/agents', () =>
+          HttpResponse.json({ items: [], page: 0, totalPages: 0 }),
+        ),
+      )
+      return new HttpResponse(null, { status: 409 })
+    }),
+  )
+  visitAssignment('ADMIN')
+  await screen.findByRole('option', { name: 'Alex' })
+  await user.selectOptions(screen.getByLabelText('Agent à affecter'), agentId)
+  await user.click(screen.getByRole('button', { name: 'Affecter' }))
+  expect(await screen.findByText('Aucun agent disponible.')).toBeVisible()
+  expect(screen.queryByRole('option', { name: 'Alex' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Affecter' })).toBeDisabled()
 })

@@ -1,3 +1,4 @@
+import { uuid } from '@/lib/uuid'
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
@@ -12,7 +13,7 @@ import { Feedback } from '@/components/ui/feedback'
 import { env } from '@/config/env'
 
 import type { Profile } from '@/features/auth/session'
-import { AssignmentFilter, agentUuid } from './AssignmentFilter'
+import { AssignmentFilter } from './AssignmentFilter'
 import { statuses, isStatus } from './statuses'
 import { priorities, isPriority } from './priorities'
 
@@ -45,7 +46,7 @@ function listParams(search: URLSearchParams) {
   const priority = single('priority')
   if (isPriority(priority)) params.priority = priority
   const assigned = single('assignedTo')
-  if (assigned === 'unassigned' || agentUuid.test(assigned)) params.assignedTo = assigned
+  if (assigned === 'unassigned' || uuid.test(assigned)) params.assignedTo = assigned
   const sort = single('sort')
   if (Object.hasOwn(sorts, sort)) params.sort = sort as Sort
   const page = single('page')
@@ -74,13 +75,12 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
 
   const applied = params.q ?? ''
   const navigation = useNavigationType()
-  const [input, setInput] = useState({ key: location.key, draftVersion: 0, value: applied })
+  const [input, setInput] = useState({ key: location.key, value: applied })
   if (input.key !== location.key) {
     // Un retour dans l’historique peut restaurer le même q et le même état de navigation.
     const local = navigation !== 'POP' && location.state?.ticketFilterFrom === input.key
     setInput({
       key: location.key,
-      draftVersion: local ? input.draftVersion : input.draftVersion + 1,
       value: local ? input.value : applied,
     })
   }
@@ -173,9 +173,9 @@ export function TicketListPage({ userId, role }: { userId: string; role: Profile
           ))}
         </FormField>
         <AssignmentFilter
-          key={[userId, role, input.draftVersion].join('/')}
           assignedTo={params.assignedTo}
-          self={role === 'AGENT' ? userId : undefined}
+          userId={userId}
+          role={role}
           onChange={(value) => updateFilter('assignedTo', value)}
         />
       </div>

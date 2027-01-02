@@ -56,7 +56,7 @@ Depuis le détail, les agents et administrateurs choisissent une nouvelle priori
 
 Les agents et administrateurs peuvent faire passer un ticket ouvert à « En cours », puis à « Résolu » et enfin à « Clôturé ». « Rouvrir le ticket » ramène un ticket résolu ou clôturé au statut « Ouvert ». La réponse de `PATCH /tickets/{id}/status` confirme le changement.
 
-Dans le détail, agents et administrateurs peuvent affecter le ticket par UUID ou retirer son agent. « M’affecter » est réservé aux agents. Le serveur vérifie le rôle du destinataire sans que le navigateur consulte `/users`.
+Dans le détail, agents et administrateurs peuvent sélectionner un agent par nom pour lui affecter le ticket ou retirer son agent. « M’affecter » est réservé aux agents. Le serveur vérifie le rôle du destinataire sans que le navigateur consulte `/users`.
 
 Seul un administrateur peut supprimer un ticket depuis son détail. Le dialogue rappelle que la suppression inclut les commentaires. Après confirmation et réponse `204`, la liste se rouvre avec ses paramètres.
 
@@ -69,7 +69,7 @@ Sur `/tickets/new`, le titre et la description sont obligatoires. La priorité m
 La page `/tickets` présente les résultats de `GET /tickets` en tableau ou en cartes sur mobile. Les dates de création sont en UTC. L’affectation indique « Vous », « Non affecté » ou l’identifiant de l’agent fourni par l’API.
 La recherche envoie `q` après 300 ms sans frappe. Elle accepte jusqu’à 100 caractères après suppression des espaces aux extrémités. Les caractères `%` et `_` sont littéraux. Modifier la recherche ramène à la première page sans perdre les autres filtres.
 Les filtres de statut et de priorité se cumulent avec la recherche. Chaque changement revient à la première page. Choisir « Tous les statuts » ou « Toutes les priorités » retire uniquement le filtre concerné.
-Le filtre « Affectation » permet de voir les tickets non affectés ou de saisir un UUID d’agent puis de choisir « Appliquer ». Les agents disposent aussi de « Mes affectations ». « Tous les tickets » retire uniquement ce filtre.
+Le filtre « Affectation » permet de voir les tickets non affectés ou, pour le personnel, de choisir un agent par nom. Les homonymes sont distingués par un suffixe issu de leur identifiant. Les liens conservent le paramètre `assignedTo` avec l’UUID. Les agents disposent aussi de « Mes affectations ». « Tous les tickets » retire uniquement ce filtre.
 Le serveur trie les tickets par création (du plus récent au plus ancien par défaut), modification ou titre, dans les deux sens. Les pages commencent à 1 à l’écran et à 0 dans l’API. Un changement de tri ou de taille revient à la première page et conserve les filtres.
 Les boutons Précédent et Suivant du navigateur restaurent la recherche validée, les filtres, le tri et la page. La liste retire les paramètres inconnus, répétés ou invalides du lien sans ajouter d’étape à l’historique. L’ancre est conservée.
 
@@ -292,5 +292,5 @@ En cas d’échec, télécharger l’artefact `verification` depuis l’exécuti
 - [Audit du clavier, des thèmes et du responsive](docs/audit/README.md)
 - [Architecture et décisions techniques](docs/ARCHITECTURE.md)
 - [Contrat Spring Boot et limites actuelles](docs/API.md)
-- [60 tâches et 12 spécifications](docs/TASKS.md)
+- [61 tâches et 13 spécifications](docs/TASKS.md)
 - [Règles de contribution](AGENTS.md)

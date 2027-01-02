@@ -9,6 +9,7 @@ export function queryKeys(userId: string) {
   return {
     root,
     me: [...root, 'me'] as const,
+    agents: [...root, 'agents'] as const,
     dashboard: [...root, 'dashboard'] as const,
     ticketLists,
     tickets: (params: ListData['query'] = {}) => [...ticketLists, { ...params }] as const,

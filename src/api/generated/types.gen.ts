@@ -16,7 +16,7 @@ export type TicketResponse = {
     priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
     status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
     createdBy?: string;
-    assignedTo?: string | null;
+    assignedTo?: null | string;
     createdAt?: string;
     updatedAt?: string;
 };
@@ -75,7 +75,7 @@ export type PriorityRequest = {
 };
 
 export type AssignTicketRequest = {
-    assignedTo: string | null;
+    assignedTo: null | string;
 };
 
 export type MultiValueMapStringString = {
@@ -122,6 +122,19 @@ export type DashboardStats = {
     };
     unassignedActive?: number;
     workloads?: Array<AgentWorkload>;
+};
+
+export type AgentPage = {
+    items: Array<AgentResponse>;
+    page: number;
+    size: number;
+    totalElements: number;
+    totalPages: number;
+};
+
+export type AgentResponse = {
+    id: string;
+    name: string;
 };
 
 export type ProblemDetail = {
@@ -801,3 +814,43 @@ export type CurrentUserResponses = {
 };
 
 export type CurrentUserResponse = CurrentUserResponses[keyof CurrentUserResponses];
+
+export type AgentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        size?: number;
+    };
+    url: '/api/v1/agents';
+};
+
+export type AgentsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+};
+
+export type AgentsError = AgentsErrors[keyof AgentsErrors];
+
+export type AgentsResponses = {
+    /**
+     * OK
+     */
+    200: AgentPage;
+};
+
+export type AgentsResponse = AgentsResponses[keyof AgentsResponses];
