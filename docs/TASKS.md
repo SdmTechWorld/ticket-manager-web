@@ -102,3 +102,4 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 
 - [x] P13-01 Sélectionner les agents par nom dans l’affectation et les filtres
 - [x] P13-02 Afficher le nom des auteurs dans le fil de discussion
+- [x] P13-03 Afficher les noms du créateur et de l’agent dans la liste et le détail des tickets

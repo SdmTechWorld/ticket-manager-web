@@ -13,7 +13,10 @@ export function canManageTickets(role: Profile['role']) {
   return role === 'AGENT' || role === 'ADMIN'
 }
 
-export function ticketActions(profile: Profile, ticket: TicketResponse) {
+export function ticketActions(
+  profile: Profile,
+  ticket: Pick<TicketResponse, 'createdBy' | 'status'>,
+) {
   const staff = canManageTickets(profile.role)
   const owner =
     typeof ticket.createdBy === 'string' &&

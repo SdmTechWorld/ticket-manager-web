@@ -69,6 +69,9 @@ async function revisitTicket(page: Page, path: string, status: string) {
   await page.getByRole('link', { name: 'Retour aux tickets' }).click()
   const link = page.getByRole('link', { name: new RegExp(title) })
   await expect(link).toHaveAttribute('href', path)
+  const row = page.getByRole('row').filter({ has: link })
+  await expect(row.getByText('Créé par Vous')).toBeVisible()
+  await expect(row.getByRole('cell', { name: 'Support', exact: true })).toBeVisible()
   const [response] = await Promise.all([
     page.waitForResponse(
       (res) => res.request().method() === 'GET' && new URL(res.url()).pathname === '/api/v1' + path,
@@ -78,6 +81,7 @@ async function revisitTicket(page: Page, path: string, status: string) {
   expect(response.status()).toBe(200)
   await expect(page).toHaveURL(path)
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await expect(page.getByRole('article').getByText('Support', { exact: true })).toBeVisible()
   await expect(page.getByRole('article').getByText(status, { exact: true })).toBeVisible()
 }
 
@@ -88,6 +92,7 @@ test('réponse agent, résolution et réouverture visibles par le client', async
   const path = await createTicket(page)
   const agent = await browser.newPage()
   await signIn(agent, path, true)
+  await expect(agent.getByRole('article').getByText('Client', { exact: true })).toBeVisible()
   const selection = agent.getByLabel('Agent à affecter')
   await selection.selectOption({ label: 'Support' })
   await agent.getByRole('button', { name: 'Affecter', exact: true }).click()

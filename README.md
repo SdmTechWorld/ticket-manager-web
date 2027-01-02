@@ -66,7 +66,7 @@ La page `/tickets/:id` affiche la description en texte brut et les dates du tick
 
 Sur `/tickets/new`, le titre et la description sont obligatoires. La priorité moyenne est appliquée par le serveur. Après confirmation de la création, le détail du ticket s’ouvre avec les paramètres de la liste.
 
-La page `/tickets` présente les résultats de `GET /tickets` en tableau ou en cartes sur mobile. Les dates de création sont en UTC. L’affectation indique « Vous », « Non affecté » ou l’identifiant de l’agent fourni par l’API.
+La page `/tickets` présente les résultats de `GET /tickets` en tableau ou en cartes sur mobile. Les dates de création sont en UTC. La liste et le détail indiquent le nom du créateur et de l’agent, « Vous » pour le compte connecté et « Non affecté » en l’absence d’agent.
 La recherche envoie `q` après 300 ms sans frappe. Elle accepte jusqu’à 100 caractères après suppression des espaces aux extrémités. Les caractères `%` et `_` sont littéraux. Modifier la recherche ramène à la première page sans perdre les autres filtres.
 Les filtres de statut et de priorité se cumulent avec la recherche. Chaque changement revient à la première page. Choisir « Tous les statuts » ou « Toutes les priorités » retire uniquement le filtre concerné.
 Le filtre « Affectation » permet de voir les tickets non affectés ou, pour le personnel, de choisir un agent par nom. Les homonymes sont distingués par un suffixe issu de leur identifiant. Les liens conservent le paramètre `assignedTo` avec l’UUID. Les agents disposent aussi de « Mes affectations ». « Tous les tickets » retire uniquement ce filtre.
@@ -292,5 +292,5 @@ En cas d’échec, télécharger l’artefact `verification` depuis l’exécuti
 - [Audit du clavier, des thèmes et du responsive](docs/audit/README.md)
 - [Architecture et décisions techniques](docs/ARCHITECTURE.md)
 - [Contrat Spring Boot et limites actuelles](docs/API.md)
-- [62 tâches et 13 spécifications](docs/TASKS.md)
+- [63 tâches et 13 spécifications](docs/TASKS.md)
 - [Règles de contribution](AGENTS.md)

@@ -15,8 +15,16 @@ export type TicketResponse = {
     description?: string;
     priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
     status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
-    createdBy?: string;
-    assignedTo?: null | string;
+    createdBy: string;
+    /**
+     * Current creator display name.
+     */
+    createdByName: string;
+    assignedTo: null | string;
+    /**
+     * Current agent display name, null when unassigned.
+     */
+    assignedToName: string | null;
     createdAt?: string;
     updatedAt?: string;
 };

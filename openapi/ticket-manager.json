@@ -1211,10 +1211,16 @@
           "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
           "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] },
           "createdBy": { "type": "string", "format": "uuid" },
+          "createdByName": { "type": "string", "description": "Current creator display name." },
           "assignedTo": { "type": ["null", "string"], "format": "uuid" },
+          "assignedToName": {
+            "type": ["string", "null"],
+            "description": "Current agent display name, null when unassigned."
+          },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
-        }
+        },
+        "required": ["assignedTo", "assignedToName", "createdBy", "createdByName"]
       },
       "CreateTicketRequest": {
         "type": "object",

@@ -1,3 +1,4 @@
+import { assignee, creator } from './ticketPeople'
 import type { CommentComposer } from '@/features/comments/useCommentComposer'
 import { CommentThread } from '@/features/comments/CommentThread'
 import type { TicketDeletion } from './useTicketDeletion'
@@ -49,14 +50,6 @@ export function TicketDetailPage({
     typeof ticket.description === 'string' && ticket.description.trim()
       ? ticket.description
       : 'Description indisponible'
-  function account(id?: string | null) {
-    if (typeof id !== 'string' || !id.trim()) return 'Non renseigné'
-    return id.toLowerCase() === userId.toLowerCase() ? (
-      'Vous'
-    ) : (
-      <code className="text-sm">{id}</code>
-    )
-  }
   return (
     <>
       <title>{'Détail du ticket · ' + env.appName}</title>
@@ -101,7 +94,7 @@ export function TicketDetailPage({
             </div>
             <div className="col-span-2 sm:col-span-1">
               <dt>Affectation</dt>
-              <dd>{ticket.assignedTo === null ? 'Non affecté' : account(ticket.assignedTo)}</dd>
+              <dd>{assignee(ticket, userId)}</dd>
             </div>
           </dl>
           {statusActions}
@@ -114,7 +107,7 @@ export function TicketDetailPage({
           <dl className="grid gap-5 p-5 text-sm sm:grid-cols-3 sm:p-7 [&_dt]:mb-1 [&_dt]:text-muted-foreground">
             <div>
               <dt>Créé par</dt>
-              <dd>{account(ticket.createdBy)}</dd>
+              <dd>{creator(ticket, userId)}</dd>
             </div>
             <div>
               <dt>Créé le</dt>
