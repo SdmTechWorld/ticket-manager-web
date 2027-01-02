@@ -16,7 +16,7 @@ POST sur le même chemin avec content seul, de 1 à 2000 points de code après n
 
 ### P8-03 · Afficher auteur et date
 
-Comparer authorId au profil pour afficher « Vous ». Sinon montrer un identifiant. Tester le fuseau local et le texte HTML inerte.
+Comparer authorId au profil pour afficher « Vous ». Sinon afficher le nom de l’auteur (P13-02). Tester le fuseau local et le texte HTML inerte.
 
 ### P8-04 · Paginer les commentaires
 

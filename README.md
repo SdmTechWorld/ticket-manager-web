@@ -46,7 +46,7 @@ Sur `/admin/users`, les administrateurs consultent les comptes par pages de 20 v
 En cas de conflit HTTP 409, le rôle reste inchangé. Pour changer le rôle du dernier administrateur, nommez d’abord un autre administrateur. Si des tickets sont affectés à un agent, réaffectez-les ou retirez leur affectation avant de changer son rôle.
 
 Une fois l’accès au ticket vérifié, le fil affiche les commentaires par pages de 20, même après clôture. Il conserve l’ordre du serveur par date de création puis UUID croissants.
-Chaque commentaire indique « Vous » pour le compte connecté ou l’UUID de son auteur. Sa date et son heure utilisent le fuseau local du navigateur.
+Chaque commentaire indique « Vous » pour le compte connecté ou le nom actuel de son auteur. Si le nom manque, le fil affiche « Auteur inconnu ». Sa date et son heure utilisent le fuseau local du navigateur.
 Un refus de lecture ou d’envoi (403 ou 404) efface le fil et son brouillon et déclenche une nouvelle vérification du ticket. En cas de panne réseau, la saisie reste en mémoire sur le ticket ouvert pour le compte courant. L’envoi doit être relancé manuellement.
 Le créateur et le personnel peuvent commenter même après clôture. Le formulaire retire les espaces aux extrémités et préserve les sauts de ligne internes. Il accepte de 1 à 2 000 points de code Unicode et ouvre la dernière page actualisée après confirmation de la création.
 
@@ -292,5 +292,5 @@ En cas d’échec, télécharger l’artefact `verification` depuis l’exécuti
 - [Audit du clavier, des thèmes et du responsive](docs/audit/README.md)
 - [Architecture et décisions techniques](docs/ARCHITECTURE.md)
 - [Contrat Spring Boot et limites actuelles](docs/API.md)
-- [61 tâches et 13 spécifications](docs/TASKS.md)
+- [62 tâches et 13 spécifications](docs/TASKS.md)
 - [Règles de contribution](AGENTS.md)

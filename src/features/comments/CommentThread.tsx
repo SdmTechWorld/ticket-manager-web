@@ -30,11 +30,12 @@ async function loadComments(ticketId: string, page: number, signal: AbortSignal)
           comment.ticketId.toLowerCase() !== ticketId.toLowerCase()))
     )
       throw new Error('Commentaire invalide')
-    const { id, content, authorId, createdAt } = comment
+    const { id, content, authorId, authorName, createdAt } = comment
     return {
       id: typeof id === 'string' ? id : undefined,
       content,
-      authorId: typeof authorId === 'string' ? authorId.trim() : undefined,
+      authorName: typeof authorName === 'string' && authorName.trim(),
+      authorId: typeof authorId === 'string' ? authorId.trim().toLowerCase() : undefined,
       createdAt:
         typeof createdAt === 'string' && Number.isFinite(Date.parse(createdAt))
           ? createdAt
@@ -121,13 +122,9 @@ function VisibleThread({ ticketId, userId, composer }: ThreadProps) {
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
                   <span className="font-semibold">
-                    {!item.authorId ? (
-                      'Auteur inconnu'
-                    ) : item.authorId.toLowerCase() === userId.toLowerCase() ? (
-                      'Vous'
-                    ) : (
-                      <code>{item.authorId}</code>
-                    )}
+                    {item.authorId === userId.toLowerCase()
+                      ? 'Vous'
+                      : item.authorName || 'Auteur inconnu'}
                   </span>
                   <span className="text-muted-foreground">
                     {item.createdAt ? (

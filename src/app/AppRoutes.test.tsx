@@ -1275,16 +1275,17 @@ test('identifie les auteurs, affiche la date locale et laisse le HTML inerte', a
     http.get(threadUrl, () =>
       HttpResponse.json({
         items: [
-          { authorId: account.id.toUpperCase(), createdAt, content },
-          { authorId: other, createdAt, content: 'Réponse' },
-          { createdAt: 'invalide', content: 'Sans métadonnées' },
+          { authorId: account.id.toUpperCase(), authorName: account.name, createdAt, content },
+          { authorId: other, authorName: '  <b>Élodie</b>  ', createdAt, content: 'Réponse' },
+          { authorId: other, authorName: '   ', createdAt: 'invalide', content: 'Sans nom' },
+          { authorId: other, content: 'Sans métadonnées' },
         ],
       }),
     ),
   )
   visit(detail, 'CUSTOMER')
   const thread = within(await screen.findByRole('region', { name: 'Fil de discussion' }))
-  const [first, second, third] = await thread.findAllByRole('listitem')
+  const [first, second, third, fourth] = await thread.findAllByRole('listitem')
   expect(within(first).getByText('Vous')).toBeVisible()
   expect(within(first).getByText(content)).toBeVisible()
   expect(first.querySelector('img')).toBeNull()
@@ -1293,7 +1294,11 @@ test('identifie les auteurs, affiche la date locale et laisse le HTML inerte', a
   expect(time.textContent).toBe(
     new Date(createdAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }),
   )
-  expect(within(second).getByText(other)).toBeVisible()
+  expect(within(second).getByText('<b>Élodie</b>')).toBeVisible()
+  expect(second.querySelector('b')).toBeNull()
+  expect(thread.queryByText(other)).toBeNull()
+  expect(thread.queryByText(account.name)).toBeNull()
+  expect(within(fourth).getByText('Auteur inconnu')).toBeVisible()
   expect(within(third).getByText('Auteur inconnu')).toBeVisible()
   expect(within(third).getByText('Date indisponible')).toBeVisible()
 })

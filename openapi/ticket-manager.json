@@ -1238,9 +1238,14 @@
           "id": { "type": "string", "format": "uuid" },
           "ticketId": { "type": "string", "format": "uuid" },
           "authorId": { "type": "string", "format": "uuid" },
+          "authorName": {
+            "type": "string",
+            "description": "Current display name of the author, including for earlier comments."
+          },
           "content": { "type": "string" },
           "createdAt": { "type": "string", "format": "date-time" }
-        }
+        },
+        "required": ["authorId", "authorName"]
       },
       "RegistrationRequest": {
         "type": "object",

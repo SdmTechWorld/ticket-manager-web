@@ -101,3 +101,4 @@ Une case cochée indique une tâche vérifiée sur la branche courante. La fusio
 ## 13. [Identités et affectations](specs/13-identities.md)
 
 - [x] P13-01 Sélectionner les agents par nom dans l’affectation et les filtres
+- [x] P13-02 Afficher le nom des auteurs dans le fil de discussion

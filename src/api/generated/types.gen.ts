@@ -34,7 +34,11 @@ export type CreateCommentRequest = {
 export type CommentResponse = {
     id?: string;
     ticketId?: string;
-    authorId?: string;
+    authorId: string;
+    /**
+     * Current display name of the author, including for earlier comments.
+     */
+    authorName: string;
     content?: string;
     createdAt?: string;
 };
