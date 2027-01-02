@@ -4,12 +4,12 @@ import { createServer } from 'vite'
 import { publicConfig } from '../src/config/public.ts'
 
 test('les valeurs par défaut ne nécessitent aucun fichier .env', () => {
-  const defaults = { appName: 'Ticket Manager', apiBasePath: '/api/v1' }
+  const defaults = { sessionRenewal: false, appName: 'Ticket Manager', apiBasePath: '/api/v1' }
   assert.deepEqual(publicConfig({}), defaults)
   assert.deepEqual(publicConfig({ VITE_APP_NAME: ' ', VITE_API_BASE_PATH: '' }), defaults)
 })
 
-test('normalise les valeurs et limite la configuration aux deux paramètres publics', () => {
+test('normalise les valeurs et limite la configuration aux paramètres publics', () => {
   assert.deepEqual(
     publicConfig({
       VITE_APP_NAME: ' Assistance ',
@@ -17,7 +17,7 @@ test('normalise les valeurs et limite la configuration aux deux paramètres publ
       PRIVATE_SETTING: 'ignored',
       VITE_OTHER: 'ignored',
     }),
-    { appName: 'Assistance', apiBasePath: '/api/v2' },
+    { sessionRenewal: false, appName: 'Assistance', apiBasePath: '/api/v2' },
   )
 })
 
@@ -46,4 +46,9 @@ test('Vite résout la configuration publique via @/', async () => {
   } finally {
     await server.close()
   }
+})
+
+test('active le renouvellement uniquement sur demande explicite', () => {
+  assert.equal(publicConfig({ VITE_SESSION_RENEWAL: 'true' }).sessionRenewal, true)
+  assert.equal(publicConfig({ VITE_SESSION_RENEWAL: 'false' }).sessionRenewal, false)
 })

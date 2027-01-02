@@ -9,14 +9,7 @@ import { queryKeys } from '@/api/queryKeys'
 export type Profile = Required<Pick<CurrentUserResponse, 'id' | 'email' | 'name' | 'role'>> &
   Pick<CurrentUserResponse, 'createdAt'>
 
-export async function loadSession(
-  client: QueryClient,
-  token: string,
-  signal: AbortSignal,
-  expiresIn?: number,
-) {
-  signal.throwIfAborted()
-
+export function tokenIdentity(token: string, expiresIn?: number) {
   // Seul le serveur valide le JWT. Son sujet sert à contrôler la cohérence du profil.
   const { sub, exp } = jwtDecode(token)
   if (typeof sub !== 'string' || !uuid.test(sub)) throw new Error('Identifiant invalide')
@@ -27,7 +20,20 @@ export async function loadSession(
     expiresAt <= Date.now()
   )
     throw new Error('Session expirée')
-  const session = beginSession(token, expiresAt, () => client.clear())
+  return { sub, expiresAt }
+}
+
+export async function loadSession(
+  client: QueryClient,
+  token: string,
+  signal: AbortSignal,
+  expiresIn?: number,
+  renew?: (expired: boolean) => void,
+) {
+  signal.throwIfAborted()
+
+  const { sub, expiresAt } = tokenIdentity(token, expiresIn)
+  const session = beginSession(token, expiresAt, () => client.clear(), renew)
   try {
     const { data, status } = await api.get<CurrentUserResponse>('/auth/me', { signal })
     signal.throwIfAborted()
@@ -51,7 +57,7 @@ export function useSessionProfile() {
   return id ? data : null
 }
 
-function validatedProfile(data: CurrentUserResponse, status: number, sub: string): Profile {
+export function validatedProfile(data: CurrentUserResponse, status: number, sub: string): Profile {
   const { id, name, email, role, createdAt } = data ?? {}
   if (
     status !== 200 ||

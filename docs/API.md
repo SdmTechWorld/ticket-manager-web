@@ -5,7 +5,7 @@
 
 Préfixe /api/v1. JSON camelCase, UUID et dates UTC ISO 8601.
 Le [contrat OpenAPI](../openapi/ticket-manager.json) provient de
-`/v3/api-docs` en profil `local` (backend `56b5f56`).
+`/v3/api-docs` en profil `local` (backend `30386e0`).
 Les champs de réponse absents de `required` sont facultatifs en TypeScript.
 Vérifier leur présence avant utilisation. Les types ne valident pas les données à l’exécution.
 Le déploiement Compose désactive la documentation interactive.
@@ -14,6 +14,8 @@ Le déploiement Compose désactive la documentation interactive.
 | ------- | ---------------------- | --------------------------------------------------------- |
 | POST    | /auth/register         | Public, CUSTOMER créé, 201                                |
 | POST    | /auth/login            | Public, accessToken, tokenType, expiresIn                 |
+| POST    | /auth/refresh          | Cookie BE-04, nouveau JWT et rotation du cookie           |
+| POST    | /auth/logout           | Révocation et effacement du cookie, 204                   |
 | GET     | /auth/me               | Profil courant                                            |
 | GET     | /tickets               | Client limité à ses créations, personnel sans restriction |
 | POST    | /tickets               | Connecté, 201 avec Location                               |
@@ -34,7 +36,7 @@ Le déploiement Compose désactive la documentation interactive.
 
 Personnel signifie AGENT ou ADMIN. Envoyer Authorization avec Bearer et le
 jeton sur les routes protégées. Durée actuelle de 900 secondes. Garder le
-jeton en mémoire et reconnecter après rechargement. Le serveur relit le rôle
+jeton en mémoire et reconnecter après rechargement en mode JWT seul. Le serveur relit le rôle
 à chaque requête. En cas de 403, réévaluer le profil et les droits, purger les
 données devenues invisibles. Les restrictions graphiques complètent les
 contrôles du serveur.
@@ -43,21 +45,36 @@ Après connexion, `loadSession` demande le profil à `GET /auth/me`. Le serveur
 valide le JWT. Le client compare son sujet `sub` à l’UUID du profil et utilise
 uniquement le rôle renvoyé par le serveur. `useContext(CurrentUser)` expose le profil
 validé depuis le cache TanStack Query. Sans profil, masquer le contenu privé.
-Appeler `logout()` depuis `@/api/client` à la déconnexion. Utiliser des chemins de
+Appeler `signOut()` depuis `@/features/auth/renewal` à la déconnexion. Utiliser des chemins de
 ressource relatifs comme `/auth/me`, sans remplacer la base ni les en-têtes
 d’authentification. Maintenir `protectedRoutes` avec les opérations OpenAPI.
 
-Un 401 efface uniquement le jeton utilisé si celui-ci est encore actif.
+En mode JWT seul, un 401 efface uniquement le jeton utilisé si celui-ci est encore actif.
 Un refus 403, une erreur de connexion ou une annulation via `signal` conserve
 la session. Les erreurs Axios sont propagées sans nouvelle tentative.
 Dans un bloc `catch`, appeler `normalizeApiError(error)` de `@/api/errors`.
 Ignorer `null` (annulation). Afficher `message` et les messages de
 `fieldErrors.get("title")` comme texte pour le champ concerné. Le statut
 HTTP est disponible dans `status` ou vaut `null` sans réponse.
-La déconnexion, un 401 de la session active ou l’échéance `exp` du JWT
+En mode JWT seul, la déconnexion, un 401 de la session active ou l’échéance `exp` du JWT
 effacent le jeton et le cache TanStack Query avant le retour à `/login`.
 Sans `exp`, le client utilise `expiresIn` en secondes ou, à défaut, 900 secondes.
 Le client vérifie aussi l’échéance au retour sur l’onglet et avant chaque requête.
+
+Avec [BE-04 activé](../README.md#session-persistante-facultative), le navigateur
+gère le cookie HttpOnly, Secure, SameSite=Strict. Les POST login, refresh et logout
+utilisent `X-Session: 1` sans Bearer et un verrou Web Locks commun aux onglets.
+Au démarrage et une minute avant expiration, renouveler le JWT et contrôler
+`GET /auth/me`. Un rôle modifié entraîne la purge du cache. Une rotation
+préventive à rôle constant conserve les formulaires. À échéance ou sur 401,
+masquer les routes et purger le cache pendant la reprise. Ne rejouer aucune
+mutation. Une reprise refusée ramène à la connexion sur les routes privées.
+
+Le marqueur local `ticket-manager.session-state` contient uniquement une valeur
+aléatoire de synchronisation ou `signed-out`. La déconnexion efface immédiatement
+les données locales et bloque la restauration même si le serveur est indisponible.
+Dans ce cas, un avertissement indique que la révocation reste à confirmer.
+Un JWT déjà délivré peut rester valide jusqu’à quinze minutes.
 
 ProblemDetail utilise application/problem+json. Traiter 400 et errors[]
 (field, message), 401 (session absente ou expirée), 403 (interdit), 404
@@ -87,8 +104,7 @@ Le personnel
 choisit les agents dans le répertoire paginé `GET /agents` de BE-01 sans consulter
 `/users`. Les pages de 100 agents sont chargées dans l’ordre nom puis UUID et
 mises en cache par compte. Un conflit d’affectation ou un changement de rôle
-invalide cette liste. Les clients ne la demandent jamais. Le renouvellement de session
-sécurisé nécessite une évolution backend séparée.
+invalide cette liste. Les clients ne la demandent jamais.
 
 Les réponses GET et POST des commentaires incluent `authorId` et `authorName`
 depuis BE-02. Le nom reflète le compte à la dernière lecture, y compris pour les

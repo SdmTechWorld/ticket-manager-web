@@ -4,5 +4,9 @@ export function publicConfig(env: Record<string, string | undefined>) {
   if (!/^\/api\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\/?$/.test(path)) {
     throw new Error('VITE_API_BASE_PATH doit être un chemin local sous /api/, par exemple /api/v1')
   }
-  return { appName, apiBasePath: path.replace(/\/$/, '') }
+  return {
+    sessionRenewal: env.VITE_SESSION_RENEWAL === 'true',
+    appName,
+    apiBasePath: path.replace(/\/$/, ''),
+  }
 }

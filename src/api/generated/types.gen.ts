@@ -506,6 +506,12 @@ export type RegisterResponse = RegisterResponses[keyof RegisterResponses];
 
 export type LoginData = {
     body: LoginRequestWritable;
+    headers?: {
+        /**
+         * Requires the configured HTTPS Origin. Omit on login for bearer only.
+         */
+        'X-Session'?: '1';
+    };
     path?: never;
     query?: never;
     url: '/api/v1/auth/login';
@@ -520,6 +526,10 @@ export type LoginErrors = {
      * Unauthorized
      */
     401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
     /**
      * Internal Server Error
      */
@@ -866,3 +876,81 @@ export type AgentsResponses = {
 };
 
 export type AgentsResponse = AgentsResponses[keyof AgentsResponses];
+
+export type RefreshData = {
+    body?: never;
+    headers: {
+        /**
+         * Requires the configured HTTPS Origin. Omit on login for bearer only.
+         */
+        'X-Session': '1';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/refresh';
+};
+
+export type RefreshErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+};
+
+export type RefreshError = RefreshErrors[keyof RefreshErrors];
+
+export type RefreshResponses = {
+    /**
+     * OK
+     */
+    200: TokenResponse;
+};
+
+export type RefreshResponse = RefreshResponses[keyof RefreshResponses];
+
+export type LogoutData = {
+    body?: never;
+    headers: {
+        /**
+         * Requires the configured HTTPS Origin. Omit on login for bearer only.
+         */
+        'X-Session': '1';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/logout';
+};
+
+export type LogoutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+};
+
+export type LogoutError = LogoutErrors[keyof LogoutErrors];
+
+export type LogoutResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type LogoutResponse = LogoutResponses[keyof LogoutResponses];

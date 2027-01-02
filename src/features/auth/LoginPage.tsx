@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 import { loadSession } from './session'
-import { api } from '@/api/client'
+import { requestLogin, renewSession } from './renewal'
 import { normalizeApiError } from '@/api/errors'
-import type { LoginRequestWritable, LoginResponse } from '@/api/generated/types.gen'
+import type { LoginRequestWritable } from '@/api/generated/types.gen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
@@ -30,13 +30,12 @@ export function LoginPage() {
     if (pending.current) return
     pending.current = new AbortController()
     try {
-      const { data } = await api.post<LoginResponse>(
-        '/auth/login',
+      const { data } = await requestLogin(
         {
           email: email.trim().toLowerCase(),
           password,
         },
-        { signal: pending.current.signal },
+        pending.current.signal,
       )
       if (typeof data?.accessToken !== 'string' || !data.accessToken.trim()) {
         setError('root', { message: 'Connexion impossible. Réessayez plus tard.' })
@@ -44,7 +43,13 @@ export function LoginPage() {
       }
       setChecking(true)
       try {
-        await loadSession(client, data.accessToken, pending.current.signal, data.expiresIn)
+        await loadSession(
+          client,
+          data.accessToken,
+          pending.current.signal,
+          data.expiresIn,
+          env.sessionRenewal ? (hard) => void renewSession(client, hard) : undefined,
+        )
       } catch (cause) {
         if (!pending.current.signal.aborted) {
           const error = normalizeApiError(cause)

@@ -7,9 +7,11 @@ if [[ ! -f "$jar" ]]; then
   exit 1
 fi
 
-export VITE_API_BASE_PATH=/api/v1
+export VITE_SESSION_RENEWAL=true VITE_API_BASE_PATH=/api/v1
 vite build --outDir .e2e-dist
 log=$(mktemp)
+E2E_TLS=$(mktemp -d)
+export E2E_TLS
 db=
 pid=
 cleanup() {
@@ -18,11 +20,15 @@ cleanup() {
     wait "$pid" 2>/dev/null || true
   fi
   if [[ -n ${db:-} ]]; then docker stop "$db" >/dev/null; fi
-  rm -f "$log"
+  rm -f "$log" "$E2E_TLS/key.pem" "$E2E_TLS/cert.pem"
+  rmdir "$E2E_TLS"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 \
+  -keyout "$E2E_TLS/key.pem" -out "$E2E_TLS/cert.pem" 2>"$log"
+export SESSION_ORIGIN=https://127.0.0.1:4182
 password=$(openssl rand -hex 24)
 db=$(POSTGRES_PASSWORD="$password" docker run --rm -d -p 127.0.0.1::5432 \
   -e POSTGRES_PASSWORD postgres:17.12-alpine)

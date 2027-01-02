@@ -26,7 +26,7 @@ d’ouvrir la destination interne autorisée, ou par défaut `/tickets` pour un
 client et `/dashboard` pour le personnel. Le serveur reste responsable des
 autorisations. Sur la liste des utilisateurs et le tableau de bord, le retour sur l’onglet relance les requêtes. Après un refus 403, l’application quitte la page, retire les données interdites du cache et relit le profil avec le même JWT.
 Dans l’en-tête, ouvrir le menu du compte avec Entrée. Utiliser les flèches
-pour choisir « Mon profil » ou « Se déconnecter ». Échap referme le menu. Une
+pour choisir « Mon profil » ou « Se déconnecter ». Échap referme le menu. Par défaut, une
 expiration ou un rechargement sur une page privée impose une reconnexion.
 
 Depuis la connexion, choisir « Créer un compte » ou ouvrir `/register`.
@@ -95,17 +95,18 @@ Pour les adapter, copier [.env.example](.env.example) vers `.env.local`
 (ignoré par Git), modifier les valeurs puis redémarrer `npm run dev`.
 Pour la production, relancer `npm run build` après toute modification.
 
-| Variable             | Défaut         | Usage                                              |
-| -------------------- | -------------- | -------------------------------------------------- |
-| `VITE_APP_NAME`      | Ticket Manager | Nom affiché dans l’en-tête et le titre de l’onglet |
-| `VITE_API_BASE_PATH` | /api/v1        | Préfixe local du client Axios                      |
+| Variable               | Défaut         | Usage                                                    |
+| ---------------------- | -------------- | -------------------------------------------------------- |
+| `VITE_APP_NAME`        | Ticket Manager | Nom affiché dans l’en-tête et le titre de l’onglet       |
+| `VITE_API_BASE_PATH`   | /api/v1        | Préfixe local du client Axios                            |
+| `VITE_SESSION_RENEWAL` | false          | Active la restauration HTTPS avec BE-04 si égal à `true` |
 
 Le chemin commence par `/api/` et contient au moins un segment. Utiliser
 des lettres ASCII, chiffres, tirets ou traits de soulignement. La barre
 finale est facultative. Une URL externe ou un chemin invalide bloque Vite.
 Une valeur vide reprend le défaut. Ne placer aucun secret dans les variables
 `VITE_`, accessibles au navigateur. Importer `env` depuis `@/config/env`
-pour lire `appName` et `apiBasePath` dans React.
+pour lire `appName`, `sessionRenewal` et `apiBasePath` dans React.
 
 Exécuter `npm run test:config` pour tester les valeurs par défaut, les
 surcharges, la validation du chemin et la résolution de l’alias.
@@ -129,6 +130,20 @@ En production, Nginx conserve ce chemin.
 
 Exécuter `node --test tests/proxy.test.mjs` pour vérifier le transfert avec un
 serveur HTTP local temporaire, sans lancer Spring Boot.
+
+## Session persistante facultative
+
+Déployer BE-04 avec la migration V4. Servir React et `/api/v1` sous une seule
+origine HTTPS, en conservant l’en-tête Origin. Configurer le serveur avec
+`SESSION_ORIGIN=https://tickets.example.org` en adaptant le domaine et le port,
+sans barre finale. Utiliser `VITE_SESSION_RENEWAL=true npm run build` ou
+`docker build --build-arg VITE_SESSION_RENEWAL=true -t ticket-manager-web:local .`
+puis servir le site derrière le point de terminaison TLS. Le navigateur doit
+accepter les cookies, le stockage local et Web Locks. Le serveur de développement
+HTTP conserve le mode par défaut.
+
+Une nouvelle connexion permet alors de recharger la page sans ressaisir le
+mot de passe, dans la limite de huit heures. Voir le [contrat de session](docs/API.md#session-et-erreurs).
 
 ## Image Docker et Nginx
 
@@ -243,10 +258,12 @@ npm run test:e2e
 
 Avec un navigateur déjà installé, remplacer l’installation de Chromium et la dernière commande par `E2E_CHROMIUM=/usr/bin/chromium npm run test:e2e`. Pour sélectionner un parcours, ajouter par exemple `-- -g réouverture`.
 
-Le lanceur compile dans `.e2e-dist/`, démarre PostgreSQL 17 dans un conteneur jetable et lance le JAR local sur le port 18082. L’aperçu Vite sur le port 4182 relaie les requêtes vers cette instance dédiée. Chaque scénario inscrit des comptes aléatoires via l’API et ouvre un contexte de navigateur distinct par personne. Pour préparer le compte agent, le test attribue ce rôle en SQL uniquement dans le conteneur temporaire.
+Le lanceur compile dans `.e2e-dist/`, démarre PostgreSQL 17 dans un conteneur jetable et lance le JAR local sur le port 18082. L’aperçu Vite en HTTPS avec certificat temporaire sur le port 4182 relaie les requêtes vers cette instance dédiée. Chaque scénario inscrit des comptes aléatoires via l’API et ouvre un contexte de navigateur distinct par personne. Pour préparer le compte agent, le test attribue ce rôle en SQL uniquement dans le conteneur temporaire.
 
 1. Un client se connecte et crée un ticket. Un autre client reçoit une 404 sur le lien direct et retrouve une liste vide.
 2. Un agent répond et résout un ticket, puis le rouvre. Le client vérifie les deux statuts et lit la réponse.
+3. Deux onglets restaurent le même ticket, puis la déconnexion se propage aux deux.
+4. Le navigateur avance son horloge de 14 minutes et une seconde. Le JWT est renouvelé sans perdre le brouillon de création.
 
 Le lanceur arrête le processus Java et le conteneur en fin de test, même en cas d’échec. Les traces, vidéos et captures Playwright sont désactivées. Ne pas publier de données de session.
 
@@ -292,5 +309,5 @@ En cas d’échec, télécharger l’artefact `verification` depuis l’exécuti
 - [Audit du clavier, des thèmes et du responsive](docs/audit/README.md)
 - [Architecture et décisions techniques](docs/ARCHITECTURE.md)
 - [Contrat Spring Boot et limites actuelles](docs/API.md)
-- [63 tâches et 13 spécifications](docs/TASKS.md)
+- [64 tâches et 14 spécifications](docs/TASKS.md)
 - [Règles de contribution](AGENTS.md)
