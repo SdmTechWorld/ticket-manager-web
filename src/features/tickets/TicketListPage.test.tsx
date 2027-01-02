@@ -1,13 +1,16 @@
+import { mockAgents } from '@/test/agents'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { createQueryClient } from '@/app/queryClient'
 import { env } from '@/config/env'
 import { server } from '@/test/server'
 import { TicketListPage } from './TicketListPage'
+
+beforeEach(mockAgents)
 
 const endpoint = env.apiBasePath + '/tickets'
 const userId = crypto.randomUUID()
@@ -269,7 +272,7 @@ test('annule la saisie en attente sur précédent et suivant même si q est iden
   expect(requests).toEqual(['?q=wifi&page=4', '?q=wifi&status=OPEN'])
 })
 
-test('combine les affectations avec les filtres, valide l’UUID et restaure la sélection', async () => {
+test('combine les affectations avec les filtres, sélectionne un homonyme sur la deuxième page et restaure la sélection', async () => {
   const user = userEvent.setup()
   const requests: Record<string, string>[] = []
   server.use(
@@ -279,6 +282,17 @@ test('combine les affectations avec les filtres, valide l’UUID et restaure la 
     }),
   )
   const filters = { q: 'wifi', status: 'OPEN', priority: 'HIGH' }
+  const id = crypto.randomUUID()
+  server.use(
+    http.get(env.apiBasePath + '/agents', ({ request }) => {
+      const page = Number(new URL(request.url).searchParams.get('page'))
+      return HttpResponse.json({
+        items: [{ id: page === 0 ? userId : id, name: 'Alex' }],
+        page,
+        totalPages: 2,
+      })
+    }),
+  )
   mount('?q=wifi&status=OPEN&priority=HIGH&page=3#liste', 'AGENT')
   const ready = () => screen.findByText('Aucun ticket pour cette sélection.')
   await ready()
@@ -291,15 +305,9 @@ test('combine les affectations avec les filtres, valide l’UUID et restaure la 
   await user.selectOptions(select, 'Mes affectations')
   await ready()
   expect(requests.at(-1)).toEqual({ ...filters, assignedTo: userId })
-  await user.selectOptions(select, 'Agent par UUID')
-  const field = screen.getByRole('textbox', { name: 'UUID de l’agent' })
-  await user.type(field, 'invalide{Enter}')
-  expect(field).toBeInvalid()
-  expect(requests).toHaveLength(3)
-  const id = crypto.randomUUID()
-  await user.clear(field)
-  await user.paste(' ' + id.toUpperCase() + ' ')
-  await user.keyboard('{Enter}')
+  const label = 'Alex · ' + id.slice(0, 8)
+  await screen.findByRole('option', { name: label })
+  await user.selectOptions(select, label)
   await ready()
   expect(requests.at(-1)).toEqual({ ...filters, assignedTo: id })
   expect(screen.getByTestId('url').textContent).toBe(
@@ -309,7 +317,7 @@ test('combine les affectations avec les filtres, valide l’UUID et restaure la 
   await ready()
   expect(requests.at(-1)).toEqual(filters)
   await user.click(screen.getByRole('button', { name: 'Historique précédent' }))
-  expect(await screen.findByRole('textbox', { name: 'UUID de l’agent' })).toHaveValue(id)
+  expect(select).toHaveValue(id)
 })
 
 test.each(['ADMIN', 'CUSTOMER'] as const)(
@@ -452,13 +460,11 @@ test('restaure tous les contrôles et abandonne les brouillons lors des déplace
   await screen.findByText('Page 3 sur 5')
   const combo = (name: string) => screen.getByRole('combobox', { name })
   const search = screen.getByRole('searchbox')
-  const uuid = () => screen.getByRole('textbox', { name: 'UUID de l’agent' })
   const history = (direction: string) =>
     user.click(screen.getByRole('button', { name: 'Historique ' + direction }))
   await user.selectOptions(combo('Statut'), 'CLOSED')
-  fireEvent.change(uuid(), { target: { value: 'brouillon' } })
   await history('précédent')
-  expect(uuid()).toHaveValue(id)
+  expect(combo('Affectation')).toHaveValue(id)
   expect(screen.getByTestId('url').textContent).toBe(original)
   await history('suivant')
   expect(combo('Statut')).toHaveValue('CLOSED')
@@ -474,7 +480,7 @@ test('restaure tous les contrôles et abandonne les brouillons lors des déplace
   expect(search).toHaveValue('wifi')
   expect(combo('Statut')).toHaveValue('OPEN')
   expect(combo('Priorité')).toHaveValue('HIGH')
-  expect(uuid()).toHaveValue(id)
+  expect(combo('Affectation')).toHaveValue(id)
   expect(combo('Trier par')).toHaveValue('title,asc')
   expect(combo('Tickets par page')).toHaveValue('7')
   expect(screen.getByText('Page 3 sur 5')).toBeVisible()
@@ -488,3 +494,16 @@ test('restaure tous les contrôles et abandonne les brouillons lors des déplace
   expect(combo('Tickets par page')).toHaveValue('50')
   expect(screen.getByText('Page 1 sur 5')).toBeVisible()
 }, 15000)
+
+test('le client peut filtrer les tickets non affectés sans consulter le répertoire', async () => {
+  const directory = vi.fn()
+  server.use(
+    http.get(env.apiBasePath + '/agents', directory),
+    http.get(endpoint, () => HttpResponse.json({ items: [] })),
+  )
+  mount('', 'CUSTOMER')
+  await screen.findByText('Aucun ticket pour le moment.')
+  await userEvent.setup().selectOptions(screen.getByLabelText('Affectation'), 'Non affectés')
+  await screen.findByText('Aucun ticket pour cette sélection.')
+  expect(directory).not.toHaveBeenCalled()
+})

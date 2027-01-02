@@ -10,12 +10,12 @@ const specs = Object.fromEntries(
 )
 const phases = parseRoadmap(read('docs/TASKS.md'), specs)
 
-test('12 phases, 60 identifiants ordonnés et critères associés', () => {
-  assert.equal(Object.keys(specs).length, 12)
-  assert.equal(phases.length, 12)
+test('13 phases, 61 identifiants ordonnés et critères associés', () => {
+  assert.equal(Object.keys(specs).length, 13)
+  assert.equal(phases.length, 13)
   phases.forEach(({ tasks, goal }, index) => {
     assert.ok(goal)
-    assert.equal(tasks.length, 5)
+    assert.equal(tasks.length, index === 12 ? 1 : 5)
     tasks.forEach(({ id, criterion }, i) => {
       assert.equal(id, 'P' + (index + 1) + '-0' + (i + 1))
       assert.ok(criterion, id)

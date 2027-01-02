@@ -33,11 +33,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -100,11 +100,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -164,11 +164,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -283,11 +283,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -340,11 +340,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -355,12 +355,12 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "One or more fields are invalid.",
-                  "instance": "/api/v1/tickets",
-                  "title": "Bad Request",
                   "errors": [{ "message": "must not be blank", "field": "title" }],
-                  "status": 400,
-                  "type": "about:blank"
+                  "title": "Bad Request",
+                  "instance": "/api/v1/tickets",
+                  "detail": "One or more fields are invalid.",
+                  "type": "about:blank",
+                  "status": 400
                 }
               }
             }
@@ -419,11 +419,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -488,11 +488,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -649,11 +649,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -734,11 +734,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -819,11 +819,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -896,11 +896,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -985,11 +985,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -1041,11 +1041,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
               }
             }
@@ -1096,12 +1096,85 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "detail": "A valid bearer token is required.",
-                  "status": 401,
                   "type": "about:blank",
-                  "instance": "/api/v1/tickets",
-                  "title": "Unauthorized"
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
                 }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/agents": {
+      "get": {
+        "tags": ["user-management-controller"],
+        "summary": "Staff only. List assignable agents by name then UUID.",
+        "operationId": "agents",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "format": "int32", "default": 0, "minimum": 0 }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/AgentPage" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" },
+                "example": {
+                  "type": "about:blank",
+                  "status": 401,
+                  "detail": "A valid bearer token is required.",
+                  "title": "Unauthorized",
+                  "instance": "/api/v1/tickets"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
               }
             }
           },
@@ -1138,7 +1211,7 @@
           "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
           "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] },
           "createdBy": { "type": "string", "format": "uuid" },
-          "assignedTo": { "type": ["string", "null"], "format": "uuid" },
+          "assignedTo": { "type": ["null", "string"], "format": "uuid" },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
         }
@@ -1237,7 +1310,7 @@
       "AssignTicketRequest": {
         "type": "object",
         "additionalProperties": false,
-        "properties": { "assignedTo": { "type": ["string", "null"], "format": "uuid" } },
+        "properties": { "assignedTo": { "type": ["null", "string"], "format": "uuid" } },
         "required": ["assignedTo"]
       },
       "MultiValueMapStringString": {
@@ -1307,6 +1380,25 @@
             "items": { "$ref": "#/components/schemas/AgentWorkload" }
           }
         }
+      },
+      "AgentPage": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/AgentResponse" } },
+          "page": { "type": "integer", "format": "int32" },
+          "size": { "type": "integer", "format": "int32" },
+          "totalElements": { "type": "integer", "format": "int64" },
+          "totalPages": { "type": "integer", "format": "int32" }
+        },
+        "required": ["items", "page", "size", "totalElements", "totalPages"]
+      },
+      "AgentResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" }
+        },
+        "required": ["id", "name"]
       },
       "ProblemDetail": {
         "type": "object",

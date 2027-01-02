@@ -1,3 +1,4 @@
+import { uuid } from '@/lib/uuid'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { useCommentComposer } from '@/features/comments/useCommentComposer'
 import { ticketActions } from '@/features/tickets/ticketActions'
@@ -30,7 +31,6 @@ import type { Profile } from '@/features/auth/session'
 
 const UserListPage = lazy(() => import('@/features/users/UserListPage'))
 const Roadmap = lazy(() => import('@/Roadmap'))
-const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
 function home(profile: Profile) {
   return profile.role === 'CUSTOMER' ? '/tickets' : '/dashboard'
@@ -125,6 +125,7 @@ function TicketAccess({
         actions.canManage && (
           <AssignmentForm
             assignment={assignment}
+            userId={profile.id}
             assignedTo={query.data.assignedTo}
             self={actions.self}
           />

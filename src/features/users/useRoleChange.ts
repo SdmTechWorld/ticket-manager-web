@@ -28,7 +28,7 @@ export function useRoleChange(userId: string) {
         return
       }
       await Promise.all(
-        [keys.userLists, keys.dashboard].map(async (queryKey) => {
+        [keys.userLists, keys.dashboard, keys.agents].map(async (queryKey) => {
           await client.cancelQueries({ queryKey })
           await client.invalidateQueries({ queryKey })
         }),

@@ -1,9 +1,10 @@
+import { mockAgents } from '@/test/agents'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api, getSessionUserId, setAccessToken } from '@/api/client'
 import { queryKeys } from '@/api/queryKeys'
 import { AppRoutes } from '@/app/AppRoutes'
@@ -13,6 +14,8 @@ import { server } from '@/test/server'
 import AccountMenu from './AccountMenu'
 import { SessionProvider } from './SessionProvider'
 import { loadSession } from './session'
+
+beforeEach(mockAgents)
 
 const profile = {
   id: crypto.randomUUID(),

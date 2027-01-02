@@ -5,7 +5,7 @@
 
 Préfixe /api/v1. JSON camelCase, UUID et dates UTC ISO 8601.
 Le [contrat OpenAPI](../openapi/ticket-manager.json) provient de
-`/v3/api-docs` en profil `local` (backend `efe6bd7`).
+`/v3/api-docs` en profil `local` (backend `d6ec59d`).
 Les champs de réponse absents de `required` sont facultatifs en TypeScript.
 Vérifier leur présence avant utilisation. Les types ne valident pas les données à l’exécution.
 Le déploiement Compose désactive la documentation interactive.
@@ -25,6 +25,7 @@ Le déploiement Compose désactive la documentation interactive.
 | PATCH   | /tickets/{id}/priority | Personnel, priority                                       |
 | GET     | /tickets/{id}/comments | Créateur ou personnel                                     |
 | POST    | /tickets/{id}/comments | Créateur ou personnel, 201                                |
+| GET     | /agents                | Personnel, page d’agents avec id et name                  |
 | GET     | /dashboard/stats       | Personnel                                                 |
 | GET     | /users                 | ADMIN                                                     |
 | PATCH   | /users/{id}/role       | ADMIN, role                                               |
@@ -79,11 +80,12 @@ Les égalités sont départagées par UUID croissant.
 
 ## Limites actuelles
 
-Les tickets et commentaires renvoient des UUID pour les personnes.
-Ne pas interroger /users en tant qu’agent. Permettre l’auto-affectation
-d’un agent et la saisie d’un UUID valide. Une liste nominative des agents,
-les noms des auteurs et le renouvellement de session sécurisé nécessitent
-des évolutions backend séparées.
+Les tickets et commentaires renvoient des UUID pour les personnes. Le personnel
+choisit les agents dans le répertoire paginé `GET /agents` de BE-01 sans consulter
+`/users`. Les pages de 100 agents sont chargées dans l’ordre nom puis UUID et
+mises en cache par compte. Un conflit d’affectation ou un changement de rôle
+invalide cette liste. Les clients ne la demandent jamais. Les noms des auteurs
+et le renouvellement de session sécurisé nécessitent des évolutions backend séparées.
 
 ## Cache des lectures
 

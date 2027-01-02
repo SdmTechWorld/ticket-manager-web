@@ -15,6 +15,7 @@ test('le contrat expose les ressources Spring Boot et leurs schémas', async () 
     'tickets',
     'tickets/{id}/comments',
     'users',
+    'agents',
     'dashboard/stats',
   ]) {
     assert.ok(spec.paths['/api/v1/' + path], path)

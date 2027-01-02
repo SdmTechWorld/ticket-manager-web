@@ -88,7 +88,7 @@ export function beginSession(token: string, expiresAt: number, clear: () => void
 
 // Accepter uniquement les chemins relatifs connus, sans segment encodé ou traversée.
 const protectedRoutes: Record<string, RegExp> = {
-  get: /^\/(?:auth\/me|dashboard\/stats|users|tickets(?:\/[\w-]+(?:\/comments)?)?)$/,
+  get: /^\/(?:auth\/me|dashboard\/stats|users|agents|tickets(?:\/[\w-]+(?:\/comments)?)?)$/,
   post: /^\/tickets(?:\/[\w-]+\/comments)?$/,
   put: /^\/tickets\/[\w-]+$/,
   delete: /^\/tickets\/[\w-]+$/,
