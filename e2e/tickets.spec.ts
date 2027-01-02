@@ -117,3 +117,38 @@ test('réponse agent, résolution et réouverture visibles par le client', async
   await expect(received.getByText(reply, { exact: true })).toBeVisible()
   await expect(received.getByText('Support', { exact: true })).toBeVisible()
 })
+
+test('restauration simultanée dans deux onglets et déconnexion partagée', async ({ page }) => {
+  const path = await createTicket(page)
+  const other = await page.context().newPage()
+  await other.setViewportSize({ width: 360, height: 800 })
+  await Promise.all([page.reload(), other.goto(path)])
+  for (const tab of [page, other]) {
+    await expect(tab.getByRole('heading', { name: title })).toBeVisible()
+    await expect(tab).toHaveURL(path)
+    expect(await tab.evaluate(() => document.cookie.includes('tm-refresh'))).toBe(false)
+  }
+  await page.bringToFront()
+  await page.getByRole('button', { name: /Menu du compte/ }).click()
+  const done = page.waitForResponse('**/auth/logout')
+  await page.getByRole('menuitem', { name: 'Se déconnecter' }).click()
+  expect((await done).status()).toBe(204)
+  await expect(other).toHaveURL(/\/login$/)
+  await other.goto(path)
+  await expect(other).toHaveURL(/\/login$/)
+  await expect(other.getByText(description)).toHaveCount(0)
+})
+
+test('rotation automatique avant échéance sans perdre le brouillon', async ({ page }) => {
+  await page.clock.install()
+  await signIn(page, '/tickets/new')
+  const input = page.getByLabel('Titre')
+  await input.fill(title)
+  const rotated = page.waitForResponse('**/auth/refresh')
+  const checked = page.waitForResponse('**/auth/me')
+  await page.clock.fastForward(841000)
+  expect((await rotated).status()).toBe(200)
+  expect((await checked).status()).toBe(200)
+  await expect(input).toHaveValue(title)
+  await expect(page).toHaveURL('/tickets/new')
+})

@@ -25,11 +25,13 @@ import type { TicketResponse } from '@/api/generated/types.gen'
 import { queryKeys } from '@/api/queryKeys'
 import { Feedback } from '@/components/ui/feedback'
 import { LoginPage } from '@/features/auth/LoginPage'
-import { RegisterPage } from '@/features/auth/RegisterPage'
 import { CurrentUser } from '@/features/auth/SessionProvider'
 import type { Profile } from '@/features/auth/session'
 
 const UserListPage = lazy(() => import('@/features/users/UserListPage'))
+const RegisterPage = lazy(async () => ({
+  default: (await import('@/features/auth/RegisterPage')).RegisterPage,
+}))
 const Roadmap = lazy(() => import('@/Roadmap'))
 
 function home(profile: Profile) {
@@ -185,7 +187,17 @@ export function AppRoutes() {
       />
       <Route
         path="/register"
-        element={profile ? <Navigate replace to={home(profile)} /> : <RegisterPage />}
+        element={
+          profile ? (
+            <Navigate replace to={home(profile)} />
+          ) : (
+            <Suspense
+              fallback={<Feedback state="loading" message="Chargement de l’inscription…" />}
+            >
+              <RegisterPage />
+            </Suspense>
+          )
+        }
       />
       {routes.map((route) => (
         <Route key={route.path} path={route.path} element={<Protected route={route} />} />

@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: SdmTechWorld/codex-api-demo
-          ref: 56b5f56f2e44660c3dcb4b9832c8f919c38e953c
+          ref: 30386e054910b3901707e9b452631e19bcdc0f73
           path: backend
           persist-credentials: false
 

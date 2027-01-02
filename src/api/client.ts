@@ -10,6 +10,9 @@ let accessToken: string | null = null
 
 let sessionVersion = 0
 let deadline = Infinity
+let renew: ((expired: boolean) => void) | undefined
+let renewAt = Infinity
+let earlyTimer: ReturnType<typeof setTimeout> | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
 let clearCache: (() => void) | undefined
 const requestVersions = new WeakMap<object, number>()
@@ -29,7 +32,13 @@ export function logout() {
 }
 
 function checkExpiration() {
-  if (Date.now() >= deadline) logout()
+  if (Date.now() >= deadline) handleExpiry()
+  else if (Date.now() >= renewAt) renew?.(false)
+}
+
+function handleExpiry() {
+  if (renew && userId) renew(true)
+  else logout()
 }
 
 let userId: string | null = null
@@ -53,6 +62,9 @@ function publishIdentity(id: string | null) {
 
 export function setAccessToken(token: string | null) {
   clearTimeout(timer)
+  clearTimeout(earlyTimer)
+  renewAt = Infinity
+  renew = undefined
   window.removeEventListener('focus', checkExpiration)
   document.removeEventListener('visibilitychange', checkExpiration)
   deadline = Infinity
@@ -63,20 +75,40 @@ export function setAccessToken(token: string | null) {
   publishIdentity(null)
 }
 
-export function beginSession(token: string, expiresAt: number, clear: () => void) {
-  setAccessToken(token)
+export function beginSession(
+  token: string,
+  expiresAt: number,
+  clear: () => void,
+  renewal?: (expired: boolean) => void,
+  preserve = false,
+) {
+  if (preserve) {
+    clearTimeout(timer)
+    clearTimeout(earlyTimer)
+    accessToken = token
+    sessionVersion++
+  } else setAccessToken(token)
+  renew = renewal
   const version = sessionVersion
   deadline = expiresAt
   clearCache = clear
   function schedule() {
     if (sessionVersion !== version) return
     const remaining = deadline - Date.now()
-    if (remaining <= 0) logout()
+    if (remaining <= 0) handleExpiry()
     else timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647))
   }
   window.addEventListener('focus', checkExpiration)
   document.addEventListener('visibilitychange', checkExpiration)
   schedule()
+  if (renewal) {
+    const lifetime = expiresAt - Date.now()
+    renewAt = expiresAt - Math.min(60_000, lifetime / 5)
+    earlyTimer = setTimeout(
+      checkExpiration,
+      Math.min(Math.ceil(renewAt - Date.now()), 2_147_483_647),
+    )
+  }
   // Une réponse tardive ne doit jamais activer ou effacer une autre session.
   return {
     current: () => version === sessionVersion,
@@ -132,7 +164,7 @@ api.interceptors.response.use(
         requestVersions.get(error.config) === sessionVersion &&
         headers?.get('Authorization') === 'Bearer ' + accessToken
       ) {
-        logout()
+        handleExpiry()
       }
       headers?.delete('Authorization')
     }

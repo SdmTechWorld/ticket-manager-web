@@ -574,8 +574,17 @@
     "/api/v1/auth/login": {
       "post": {
         "tags": ["login-controller"],
-        "summary": "Public. Obtain a bearer token.",
+        "summary": "Public. Obtain a bearer token and optionally start a session.",
         "operationId": "login",
+        "parameters": [
+          {
+            "name": "X-Session",
+            "in": "header",
+            "description": "Requires the configured HTTPS Origin. Omit on login for bearer only.",
+            "required": false,
+            "schema": { "type": "string", "enum": ["1"] }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } }
@@ -585,6 +594,12 @@
         "responses": {
           "200": {
             "description": "OK",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Secure HttpOnly session cookie for opted-in clients. Cleared on logout.",
+                "schema": { "type": "string" }
+              }
+            },
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/TokenResponse" } }
             }
@@ -599,6 +614,14 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
             "content": {
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" }
@@ -1096,11 +1119,11 @@
               "application/problem+json": {
                 "schema": { "$ref": "#/components/schemas/ProblemDetail" },
                 "example": {
-                  "type": "about:blank",
-                  "status": 401,
-                  "detail": "A valid bearer token is required.",
+                  "instance": "/api/v1/tickets",
                   "title": "Unauthorized",
-                  "instance": "/api/v1/tickets"
+                  "detail": "A valid bearer token is required.",
+                  "status": 401,
+                  "type": "about:blank"
                 }
               }
             }
@@ -1188,6 +1211,127 @@
           }
         },
         "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": ["login-controller"],
+        "summary": "Rotate the session cookie and issue a bearer token.",
+        "operationId": "refresh",
+        "parameters": [
+          {
+            "name": "X-Session",
+            "in": "header",
+            "description": "Requires the configured HTTPS Origin. Omit on login for bearer only.",
+            "required": true,
+            "schema": { "type": "string", "enum": ["1"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Secure HttpOnly session cookie for opted-in clients. Cleared on logout.",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/TokenResponse" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" },
+                "example": {
+                  "instance": "/api/v1/tickets",
+                  "title": "Unauthorized",
+                  "detail": "A valid bearer token is required.",
+                  "status": 401,
+                  "type": "about:blank"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        },
+        "security": [{ "refreshCookie": [] }]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["login-controller"],
+        "summary": "Revoke the session and clear its cookie.",
+        "operationId": "logout",
+        "parameters": [
+          {
+            "name": "X-Session",
+            "in": "header",
+            "description": "Requires the configured HTTPS Origin. Omit on login for bearer only.",
+            "required": true,
+            "schema": { "type": "string", "enum": ["1"] }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Secure HttpOnly session cookie for opted-in clients. Cleared on logout.",
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" },
+                "example": {
+                  "instance": "/api/v1/tickets",
+                  "title": "Unauthorized",
+                  "detail": "A valid bearer token is required.",
+                  "status": 401,
+                  "type": "about:blank"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetail" }
+              }
+            }
+          }
+        },
+        "security": [{ "refreshCookie": [] }]
       }
     }
   },
@@ -1430,7 +1574,8 @@
       }
     },
     "securitySchemes": {
-      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" },
+      "refreshCookie": { "type": "apiKey", "name": "__Secure-tm-refresh", "in": "cookie" }
     }
   }
 }

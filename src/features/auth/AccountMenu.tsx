@@ -1,7 +1,7 @@
 import { ChevronDown, LogOut, UserRound } from 'lucide-react'
 import { useContext } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { logout } from '@/api/client'
+import { signOut } from './renewal'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { CurrentUser } from './SessionProvider'
@@ -52,7 +52,7 @@ export default function AccountMenu() {
       </DropdownMenuItem>
       <DropdownMenuItem
         className="flex min-h-11 items-center gap-3 text-destructive"
-        onSelect={logout}
+        onSelect={signOut}
       >
         <LogOut size={18} aria-hidden />
         Se déconnecter

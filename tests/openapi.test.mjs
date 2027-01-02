@@ -12,6 +12,8 @@ test('le contrat expose les ressources Spring Boot et leurs schémas', async () 
   assert.match(spec.openapi, /^3\./)
   for (const path of [
     'auth/login',
+    'auth/refresh',
+    'auth/logout',
     'tickets',
     'tickets/{id}/comments',
     'users',
