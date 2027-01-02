@@ -1,3 +1,4 @@
+import { uuid } from '@/lib/uuid'
 import { skipToken, useQuery, type QueryClient } from '@tanstack/react-query'
 import { jwtDecode } from 'jwt-decode'
 import { useSyncExternalStore } from 'react'
@@ -7,7 +8,6 @@ import { queryKeys } from '@/api/queryKeys'
 
 export type Profile = Required<Pick<CurrentUserResponse, 'id' | 'email' | 'name' | 'role'>> &
   Pick<CurrentUserResponse, 'createdAt'>
-const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
 export async function loadSession(
   client: QueryClient,

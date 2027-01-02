@@ -1,3 +1,5 @@
+import { uuid } from '@/lib/uuid'
+import { assignee, creator } from './ticketPeople'
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table'
 import { Link } from 'react-router-dom'
 import type { TicketResponse } from '@/api/generated/types.gen'
@@ -12,8 +14,7 @@ function TicketTitle({ ticket }: { ticket: TicketResponse }) {
   const title =
     typeof ticket.title === 'string' && ticket.title.trim() ? ticket.title : 'Sans titre'
   const id = ticket.id
-  if (typeof id !== 'string' || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id))
-    return <span>{title}</span>
+  if (typeof id !== 'string' || !uuid.test(id)) return <span>{title}</span>
   return (
     <Link
       to={location('/tickets/' + id)}
@@ -38,7 +39,14 @@ export default function TicketTable({
     {
       accessorKey: 'title',
       header: 'Ticket',
-      cell: ({ row }) => <TicketTitle ticket={row.original} />,
+      cell: ({ row }) => (
+        <>
+          <TicketTitle ticket={row.original} />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            Créé par {creator(row.original, userId)}
+          </span>
+        </>
+      ),
     },
     {
       accessorKey: 'status',
@@ -65,15 +73,7 @@ export default function TicketTable({
     {
       accessorKey: 'assignedTo',
       header: 'Affectation',
-      cell: ({ row }) => {
-        const id = row.original.assignedTo
-        if (typeof id !== 'string' || !id) return 'Non affecté'
-        return id.toLowerCase() === userId.toLowerCase() ? (
-          'Vous'
-        ) : (
-          <code className="text-xs">{id}</code>
-        )
-      },
+      cell: ({ row }) => assignee(row.original, userId),
     },
   ]
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table v8 conserve un état mutable, garder ce rendu hors du compilateur React.

@@ -397,18 +397,47 @@ test('affiche le ticket en texte brut puis masque les données en cache après u
   expect(screen.queryByText(/Confidentiel|Accès VPN/)).toBeNull()
 })
 
-test('affiche les identifiants du créateur et de l’agent pour le personnel', async () => {
+test('affiche les noms du créateur et de l’agent comme texte pour le personnel', async () => {
   const owner = crypto.randomUUID()
   const agent = crypto.randomUUID()
   server.use(
     http.get(env.apiBasePath + detail, () =>
-      HttpResponse.json({ id: ticket, createdBy: owner, assignedTo: agent }),
+      HttpResponse.json({
+        id: ticket,
+        createdBy: owner,
+        createdByName: '<b>Élise</b>',
+        assignedTo: agent,
+        assignedToName: 'Lina Martin',
+      }),
     ),
   )
   visit(detail, 'AGENT')
-  expect(await screen.findByText(owner)).toBeVisible()
-  expect(screen.getByText(agent)).toBeVisible()
+  expect(await screen.findByText('<b>Élise</b>')).toBeVisible()
+  expect(screen.queryByText(owner)).toBeNull()
+  expect(screen.queryByText(agent)).toBeNull()
+  expect(screen.getByText('Lina Martin')).toBeVisible()
   expect(screen.getByText('Description indisponible')).toBeVisible()
+})
+
+test('ne révèle pas les UUID si les noms manquent et distingue un agent inconnu d’un ticket non affecté', async () => {
+  const owner = crypto.randomUUID()
+  const agent = crypto.randomUUID()
+  server.use(
+    http.get(env.apiBasePath + detail, () =>
+      HttpResponse.json({
+        id: ticket,
+        createdBy: owner,
+        createdByName: '  ',
+        assignedTo: agent,
+        assignedToName: null,
+      }),
+    ),
+  )
+  visit(detail, 'AGENT')
+  expect(await screen.findAllByText('Non renseigné')).toHaveLength(2)
+  expect(screen.queryByText('Non affecté')).toBeNull()
+  expect(screen.queryByText(owner)).toBeNull()
+  expect(screen.queryByText(agent)).toBeNull()
 })
 
 test('masque un ticket appartenant à un autre client même après une réponse 200', async () => {
@@ -757,7 +786,11 @@ test.each(['ADMIN', 'AGENT'] as const)(
     server.use(
       http.patch(assignUrl, async ({ request }) => {
         bodies.push(await request.json())
-        return HttpResponse.json({ ...unassigned, assignedTo: agent })
+        return HttpResponse.json({
+          ...unassigned,
+          assignedTo: agent,
+          assignedToName: 'Lina Martin',
+        })
       }),
     )
     visitAssignment(role)
@@ -769,7 +802,7 @@ test.each(['ADMIN', 'AGENT'] as const)(
     await user.selectOptions(input, 'Alex')
     submit.focus()
     await user.keyboard('{Enter}')
-    expect(await screen.findByText(agent)).toBeVisible()
+    expect(await screen.findByText('Lina Martin')).toBeVisible()
     expect(screen.getByRole('combobox', { name: 'Agent à affecter' })).toHaveValue('')
     expect(bodies).toStrictEqual([{ assignedTo: agent }])
   },
@@ -855,7 +888,7 @@ test.each([
   client.setQueryData(keys.dashboard, {})
   const bodies: unknown[] = []
   const agent = crypto.randomUUID()
-  const data = { ...unassigned, status: from, assignedTo: agent }
+  const data = { ...unassigned, status: from, assignedTo: agent, assignedToName: 'Lina Martin' }
   server.use(
     http.get(env.apiBasePath + detail, () => HttpResponse.json(data)),
     http.patch(statusUrl, async ({ request }) => {
@@ -871,7 +904,7 @@ test.each([
   await user.keyboard('{Enter}')
   expect(await screen.findByText(label)).toBeVisible()
   expect(bodies).toStrictEqual([{ status: to }])
-  expect(screen.getByText(agent)).toBeVisible()
+  expect(screen.getByText('Lina Martin')).toBeVisible()
   expect(client.getQueryState(keys.dashboard)?.isInvalidated).toBe(true)
   expect(client.getQueryState(keys.tickets({ status: 'OPEN' }))?.isInvalidated).toBe(true)
 })
@@ -1028,7 +1061,13 @@ test.each(['assign', 'priority'] as const)(
         HttpResponse.json(
           ++reads === 1
             ? { ...unassigned, priority: 'LOW' }
-            : { ...unassigned, status: 'CLOSED', priority: 'HIGH', assignedTo: agent },
+            : {
+                ...unassigned,
+                status: 'CLOSED',
+                priority: 'HIGH',
+                assignedTo: agent,
+                assignedToName: 'Lina Martin',
+              },
         ),
       ),
       http.patch(env.apiBasePath + detail + '/' + action, () => {
@@ -1047,7 +1086,7 @@ test.each(['assign', 'priority'] as const)(
       await user.click(screen.getByRole('button', { name: 'Modifier la priorité' }))
     }
     expect(await screen.findByRole('alert')).toHaveTextContent(/conflit/i)
-    expect(screen.getByText(agent)).toBeVisible()
+    expect(screen.getByText('Lina Martin')).toBeVisible()
     expect(screen.getByText('Priorité').nextElementSibling).toHaveTextContent('Haute')
     expect(screen.getByRole('button', { name: 'Rouvrir le ticket' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Passer en cours' })).toBeNull()

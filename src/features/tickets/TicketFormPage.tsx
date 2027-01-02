@@ -1,3 +1,4 @@
+import { uuid } from '@/lib/uuid'
 import { refreshTicketQueries, refreshTicketSummaries } from './ticketCache'
 import { priorities } from './priorities'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -33,7 +34,7 @@ async function createTicket({ title, description, priority }: CreateTicketReques
     status !== 201 ||
     data?.status !== 'OPEN' ||
     typeof data.id !== 'string' ||
-    !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(data.id)
+    !uuid.test(data.id)
   )
     return null
   return data.id

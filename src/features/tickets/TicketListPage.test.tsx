@@ -53,10 +53,19 @@ test('affiche la page du serveur avec les affectations et la date UTC', async ()
             status: 'IN_PROGRESS',
             priority: 'HIGH',
             createdAt: '2026-03-04T23:58:00Z',
+            createdBy: other,
+            createdByName: '  Lina Martin  ',
             assignedTo: userId.toUpperCase(),
+            assignedToName: 'Mon nom',
           },
-          { title: 'Compte', assignedTo: null },
-          { title: 'Accès', assignedTo: other },
+          {
+            title: 'Compte',
+            createdBy: userId.toUpperCase(),
+            createdByName: 'Mon nom',
+            assignedTo: null,
+            assignedToName: null,
+          },
+          { title: 'Accès', assignedTo: other, assignedToName: 'Alex Dupont' },
         ],
       })
     }),
@@ -68,8 +77,19 @@ test('affiche la page du serveur avec les affectations et la date UTC', async ()
   expect(params).toBe('?status=IN_PROGRESS&page=1')
   expect(screen.getByText('23')).toBeVisible()
   const table = within(screen.getByRole('table'))
-  for (const label of ['En cours', 'Haute', '4 mars 2026', 'Vous', 'Non affecté', other])
+  for (const label of [
+    'En cours',
+    'Haute',
+    '4 mars 2026',
+    'Vous',
+    'Non affecté',
+    'Créé par Vous',
+    'Créé par Lina Martin',
+    'Alex Dupont',
+  ])
     expect(table.getByText(label)).toBeVisible()
+  expect(table.queryByText(other)).toBeNull()
+  expect(table.queryByText(/Mon nom/)).toBeNull()
   expect(screen.queryByRole('link', { name: 'Compte' })).toBeNull()
 })
 
