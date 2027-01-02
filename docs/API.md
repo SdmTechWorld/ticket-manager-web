@@ -5,7 +5,7 @@
 
 Préfixe /api/v1. JSON camelCase, UUID et dates UTC ISO 8601.
 Le [contrat OpenAPI](../openapi/ticket-manager.json) provient de
-`/v3/api-docs` en profil `local` (backend `d6ec59d`).
+`/v3/api-docs` en profil `local` (backend `a1a0d7d`).
 Les champs de réponse absents de `required` sont facultatifs en TypeScript.
 Vérifier leur présence avant utilisation. Les types ne valident pas les données à l’exécution.
 Le déploiement Compose désactive la documentation interactive.
@@ -80,12 +80,17 @@ Les égalités sont départagées par UUID croissant.
 
 ## Limites actuelles
 
-Les tickets et commentaires renvoient des UUID pour les personnes. Le personnel
+Les tickets renvoient des UUID pour les personnes. Le personnel
 choisit les agents dans le répertoire paginé `GET /agents` de BE-01 sans consulter
 `/users`. Les pages de 100 agents sont chargées dans l’ordre nom puis UUID et
 mises en cache par compte. Un conflit d’affectation ou un changement de rôle
-invalide cette liste. Les clients ne la demandent jamais. Les noms des auteurs
-et le renouvellement de session sécurisé nécessitent des évolutions backend séparées.
+invalide cette liste. Les clients ne la demandent jamais. Le renouvellement de session
+sécurisé nécessite une évolution backend séparée.
+
+Les réponses GET et POST des commentaires incluent `authorId` et `authorName`
+depuis BE-02. Le nom reflète le compte à la dernière lecture, y compris pour les
+anciens messages. Seul l’UUID identifie le compte connecté. Le POST envoie
+uniquement `content`.
 
 ## Cache des lectures
 
